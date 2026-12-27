@@ -9,6 +9,7 @@ from app.api.v1 import (
     curriculum,
     health,
     students,
+    worksheets,
     workspace,
 )
 
@@ -19,4 +20,5 @@ api_router.include_router(students.router)
 api_router.include_router(assessments.router)
 api_router.include_router(curriculum.router)
 api_router.include_router(admin_curriculum.router)
+api_router.include_router(worksheets.router)
 api_router.include_router(workspace.router)

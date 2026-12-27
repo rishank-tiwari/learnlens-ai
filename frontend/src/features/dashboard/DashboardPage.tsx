@@ -71,6 +71,8 @@ export function DashboardPage() {
   const hasStudents = students.length > 0;
   const hasAssessments = assessments.length > 0;
   const hasConfirmedScans = scanQueue.some((item) => item.status === "confirmed");
+  const totalGeneratedQuestions = assessments.reduce((sum, a) => sum + (a.generatedQuestionCount ?? 0), 0);
+  const totalIssuedWorksheets = assessments.reduce((sum, a) => sum + (a.issuedWorksheetCount ?? 0), 0);
 
   const steps = [
     {
@@ -297,7 +299,7 @@ export function DashboardPage() {
             <p className="text-xs leading-relaxed text-ink-muted">
               {assessments.length === 0
                 ? "No assessments planned yet. Build your first skill-based check."
-                : `${assessments.length} assessment ${assessments.length === 1 ? "draft" : "drafts"} saved.`}
+                : `${assessments.length} ${assessments.length === 1 ? "assessment" : "assessments"} • ${totalGeneratedQuestions} questions • ${totalIssuedWorksheets} QR sheets issued.`}
             </p>
             <Link
               to="/assessments"

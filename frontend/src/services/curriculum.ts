@@ -102,6 +102,18 @@ export const SKILLS_BY_SUBJECT: Record<string, string[]> = {
   ],
 };
 
+export const FIVE_TIER_DIFFICULTY_OPTIONS: Array<{
+  value: DifficultyLevel;
+  label: string;
+  description: string;
+}> = [
+  { value: "very_easy", label: "Very Easy", description: "Direct recall and warm-up checks." },
+  { value: "easy", label: "Easy", description: "Core understanding and basic steps." },
+  { value: "medium", label: "Medium", description: "Balanced grade-level application." },
+  { value: "hard", label: "Hard", description: "Multi-step reasoning and analysis." },
+  { value: "very_hard", label: "Very Hard", description: "Higher-order challenge problems." },
+];
+
 export const DIFFICULTY_OPTIONS: Array<{
   value: DifficultyLevel;
   label: string;
@@ -122,6 +134,11 @@ export const DIFFICULTY_OPTIONS: Array<{
     label: "Challenging",
     description: "Includes deeper reasoning and multi-step problems.",
   },
+];
+
+export const ALL_DIFFICULTY_OPTIONS = [
+  ...FIVE_TIER_DIFFICULTY_OPTIONS,
+  ...DIFFICULTY_OPTIONS,
 ];
 
 /** Distribute total questions evenly across selected skills. */

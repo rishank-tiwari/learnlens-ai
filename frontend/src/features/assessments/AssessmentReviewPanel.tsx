@@ -50,6 +50,8 @@ import {
   regenerateQuestionApi,
   updateQuestionApi,
   validateAssessmentApi,
+  verifyWorksheetQrApi,
+  type QrVerificationResult,
 } from "@/services/api";
 import type {
   AssessmentDraft,
@@ -85,6 +87,10 @@ export function AssessmentReviewPanel({
   const [seedInput, setSeedInput] = useState("");
   const [allowReuse, setAllowReuse] = useState(false);
   const [lastExhaustionNote, setLastExhaustionNote] = useState<string | null>(null);
+  const [qrLookupInput, setQrLookupInput] = useState("");
+  const [qrLookupBusy, setQrLookupBusy] = useState(false);
+  const [qrLookupResult, setQrLookupResult] = useState<QrVerificationResult | null>(null);
+  const [qrLookupError, setQrLookupError] = useState<string | null>(null);
 
   const [editingQuestion, setEditingQuestion] =
     useState<PersistedQuestion | null>(null);
@@ -305,6 +311,28 @@ export function AssessmentReviewPanel({
     }
   };
 
+  const handleVerifyQr = async () => {
+    const token = qrLookupInput.trim();
+    if (!token) {
+      setQrLookupError("Paste or type a QR sheet token (starting with ll_).");
+      setQrLookupResult(null);
+      return;
+    }
+    setQrLookupBusy(true);
+    setQrLookupError(null);
+    setQrLookupResult(null);
+    try {
+      const res = await verifyWorksheetQrApi(token);
+      setQrLookupResult(res);
+    } catch (error) {
+      setQrLookupError(
+        error instanceof Error ? error.message : "Could not verify that QR token."
+      );
+    } finally {
+      setQrLookupBusy(false);
+    }
+  };
+
   const worksheetColumns: Array<DataTableColumn<WorksheetIssuance>> = [
     {
       key: "roll",
@@ -324,10 +352,15 @@ export function AssessmentReviewPanel({
       key: "qr",
       header: "Sheet QR reference",
       render: (row) => (
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary">
+        <button
+          type="button"
+          title="Click to verify this QR token"
+          onClick={() => setQrLookupInput(row.qrToken)}
+          className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary hover:text-brand cursor-pointer"
+        >
           <QrCode className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
           {row.qrToken.slice(0, 12)}…
-        </span>
+        </button>
       ),
     },
     {
@@ -608,7 +641,12 @@ export function AssessmentReviewPanel({
                         Q{q.questionOrder}
                       </span>
                       <StatusBadge label={q.skill} tone="lavender" />
-                      <StatusBadge label={q.difficulty} tone="neutral" />
+                      <StatusBadge label={q.difficulty.replace(/_/g, " ")} tone="neutral" />
+                      {q.provenance?.syllabus_verified === true ? (
+                        <StatusBadge label="Syllabus verified" tone="sage" />
+                      ) : (
+                        <StatusBadge label="Practice / Unverified syllabus" tone="butter" />
+                      )}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Button
@@ -741,7 +779,16 @@ export function AssessmentReviewPanel({
                   key: "ans",
                   header: "Answer",
                   align: "center",
-                  render: (q) => <StatusBadge label={q.correctOption} tone="sage" />,
+                  render: (q) => (
+                    <StatusBadge
+                      label={
+                        Object.keys(q.options ?? {}).length > 0
+                          ? q.correctOption
+                          : String(q.answerData?.expected_answer ?? q.correctOption)
+                      }
+                      tone="sage"
+                    />
+                  ),
                 },
                 {
                   key: "skill",
@@ -822,6 +869,51 @@ export function AssessmentReviewPanel({
               Approve this assessment first before issuing and downloading student worksheets.
             </p>
           )}
+
+          {/* Live QR sheet token verifier */}
+          <Card className="border-lavender-border bg-lavender-soft/30">
+            <CardContent className="space-y-3 p-4 sm:p-5">
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-ink">Verify a worksheet QR reference</p>
+                <p className="text-xs text-ink-secondary">
+                  Confirm that an issued QR token resolves cleanly to the right student and assessment without storing personal data inside the code.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+                <FormField id="qr-lookup-input" label="QR token" className="flex-1">
+                  <Input
+                    id="qr-lookup-input"
+                    value={qrLookupInput}
+                    onChange={(e) => setQrLookupInput(e.target.value)}
+                    placeholder="Paste full token (e.g. ll_...)"
+                  />
+                </FormField>
+                <Button
+                  variant="outline"
+                  loading={qrLookupBusy}
+                  onClick={() => { void handleVerifyQr(); }}
+                  leftIcon={<QrCode className="h-4 w-4" />}
+                >
+                  Verify token
+                </Button>
+              </div>
+              {qrLookupError && (
+                <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft/80 px-3 py-2 text-xs font-medium text-danger">
+                  {qrLookupError}
+                </p>
+              )}
+              {qrLookupResult && (
+                <div className="rounded-xl border border-sage-border bg-sage-soft/75 px-3.5 py-2.5 text-xs text-sage-ink space-y-0.5">
+                  <p className="font-semibold">
+                    Valid sheet — {qrLookupResult.student_name} (Roll {qrLookupResult.roll_number})
+                  </p>
+                  <p>
+                    {qrLookupResult.assessment_title} • {qrLookupResult.class_name} • {qrLookupResult.question_count} questions • PII inside QR: No
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>

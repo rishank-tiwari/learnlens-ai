@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, FormField, Input, Modal, Select, Textarea } from "@/components/ui";
 import type { UpdateAssessmentInput } from "@/context/WorkspaceContext";
-import { DIFFICULTY_OPTIONS, SUBJECT_OPTIONS } from "@/services/curriculum";
+import { ALL_DIFFICULTY_OPTIONS, SUBJECT_OPTIONS } from "@/services/curriculum";
 import type { AssessmentDraft, AssessmentFormat, DifficultyLevel } from "@/types";
 
 export interface EditAssessmentModalProps {
@@ -19,6 +19,7 @@ export function EditAssessmentModal({
 }: EditAssessmentModalProps) {
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState<string>(SUBJECT_OPTIONS[0]);
+  const [topic, setTopic] = useState("");
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("balanced");
   const [questionCount, setQuestionCount] = useState(10);
   const [format, setFormat] = useState<AssessmentFormat>("multiple_choice");
@@ -30,6 +31,7 @@ export function EditAssessmentModal({
     if (!open || !assessment) return;
     setTitle(assessment.title);
     setSubject(assessment.subject);
+    setTopic(assessment.topic ?? "");
     setDifficulty(assessment.difficulty);
     setQuestionCount(assessment.questionCount);
     setFormat(assessment.format);
@@ -56,6 +58,7 @@ export function EditAssessmentModal({
       await onSave(assessment.id, {
         title: title.trim(),
         subject,
+        topic: topic.trim() || null,
         difficulty,
         questionCount,
         format,
@@ -142,7 +145,7 @@ export function EditAssessmentModal({
               onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
               disabled={saving}
             >
-              {DIFFICULTY_OPTIONS.map((opt) => (
+              {ALL_DIFFICULTY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -176,6 +179,16 @@ export function EditAssessmentModal({
             </Select>
           </FormField>
         </div>
+
+        <FormField id="edit-asm-topic" label="Topic focus (optional)">
+          <Input
+            id="edit-asm-topic"
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            placeholder="e.g. Equivalent fractions"
+            disabled={saving}
+          />
+        </FormField>
 
         <FormField id="edit-asm-instructions" label="Instructions (optional)">
           <Textarea

@@ -6,7 +6,6 @@ import type {
   Classroom,
   AIProviderStatus,
   DifficultyLevel,
-  OptionKey,
   PersistedQuestion,
   ValidationReport,
   WorksheetIssuance,
@@ -197,6 +196,7 @@ export async function updateClassApi(
   const body: Record<string, unknown> = {};
   if (patch.grade !== undefined) body.grade = patch.grade;
   if (patch.subject !== undefined) body.subject = patch.subject;
+  if (patch.topic !== undefined) body.topic = patch.topic || null;
   if (patch.section !== undefined) body.section = patch.section;
   if (patch.academicYear !== undefined) body.academic_year = patch.academicYear;
   if (patch.optionalLabel !== undefined) {
@@ -611,12 +611,13 @@ export async function updateQuestionApi(
   questionId: string,
   patch: Partial<{
     questionText: string;
-    options: Record<OptionKey, string>;
-    correctOption: OptionKey;
+    options: Record<string, string>;
+    correctOption: string;
     explanation: string;
     skill: string;
     difficulty: DifficultyLevel;
-    misconceptionMappings: Record<OptionKey, string>;
+    misconceptionMappings: Record<string, string>;
+    answerData?: Record<string, unknown>;
   }>
 ): Promise<{ question: PersistedQuestion; validation: ValidationReport }> {
   const body: Record<string, unknown> = {};
@@ -628,6 +629,9 @@ export async function updateQuestionApi(
   if (patch.difficulty !== undefined) body.difficulty = patch.difficulty;
   if (patch.misconceptionMappings !== undefined) {
     body.misconception_mappings = patch.misconceptionMappings;
+  }
+  if (patch.answerData !== undefined) {
+    body.answer_data = patch.answerData;
   }
   const raw = await apiRequest<{
     question: RawQuestion;
@@ -842,4 +846,31 @@ export async function fetchVerificationBreakdown(params?: {
   if (params?.gradeNumber !== undefined) qs.set("grade_number", String(params.gradeNumber));
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
   return apiRequest<VerificationBreakdown>(`/curriculum/verification-breakdown${suffix}`);
+}
+
+export interface QrVerificationResult {
+  valid: boolean;
+  qr_token: string;
+  issuance_id: string;
+  status: string;
+  issued_at: string;
+  assessment_id: string;
+  assessment_title: string;
+  assessment_status: string;
+  subject: string;
+  question_count: number;
+  class_id: string;
+  class_name: string;
+  grade: string;
+  academic_year: string;
+  student_id: string;
+  student_name: string;
+  roll_number: string;
+  pii_in_qr_token: boolean;
+}
+
+export async function verifyWorksheetQrApi(qrToken: string): Promise<QrVerificationResult> {
+  return apiRequest<QrVerificationResult>(
+    `/worksheets/verify-qr/${encodeURIComponent(qrToken.trim())}`
+  );
 }

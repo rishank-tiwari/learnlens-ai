@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     generator_version: str = Field(default="universal-engine-v1.0.0")
     generator_max_attempts_multiplier: int = Field(default=12, ge=3, le=50)
     auto_seed_curriculum: bool = Field(default=True)
+    # Optional in local development; REQUIRED in staging/production to protect /api/v1/admin/*
+    admin_api_key: str | None = Field(default=None)
 
     @property
     def is_sqlite(self) -> bool:

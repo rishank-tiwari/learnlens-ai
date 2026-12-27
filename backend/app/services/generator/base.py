@@ -61,16 +61,21 @@ def make_mcq_options(
     rng: random.Random,
     correct_value: str,
     distractors: list[tuple[str, str]],
+    *,
+    preserve_case_and_punct: bool = False,
 ) -> tuple[dict[str, str], str, dict[str, str]]:
     """Shuffle correct answer with 3 unique distractors and return (options, correct_key, misconceptions)."""
+    def _key(s: str) -> str:
+        return re.sub(r"\s+", " ", s.strip()) if preserve_case_and_punct else (normalize_prompt_text(s) or s.lower())
+
     clean_correct = str(correct_value).strip()
-    seen = {normalize_prompt_text(clean_correct) or clean_correct.lower()}
+    seen = {_key(clean_correct)}
     unique_distractors: list[tuple[str, str]] = []
     for text, misc in distractors:
         c_text = str(text).strip()
         if not c_text:
             continue
-        norm = normalize_prompt_text(c_text) or c_text.lower()
+        norm = _key(c_text)
         if norm in seen:
             continue
         seen.add(norm)

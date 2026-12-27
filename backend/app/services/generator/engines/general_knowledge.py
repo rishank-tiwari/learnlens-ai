@@ -37,7 +37,8 @@ class GeneralKnowledgeEngine(QuestionGenerator):
     supported_question_types = ("mcq_single", "true_false", "fill_blank", "short_answer")
 
     def supports(self, config: GenerationConfig) -> bool:
-        return config.engine_key == "general_knowledge" or True  # Safe fallback only when explicitly routed
+        s = config.subject.lower()
+        return config.engine_key == "general_knowledge" or "general" in s or "gk" in s or "awareness" in s
 
     def generate(
         self,

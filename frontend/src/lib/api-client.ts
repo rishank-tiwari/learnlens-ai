@@ -19,7 +19,7 @@ function friendlyStatusFallback(status: number): string {
     return "Please review the highlighted information and try again.";
   }
   if (status === 429) {
-    return "The AI service is temporarily busy or has reached its quota limit. Please try again later.";
+    return "Too many requests were sent in a short time. Please wait a moment and try again.";
   }
   if (status === 504) {
     return "The request took too long to finish. Please try again.";

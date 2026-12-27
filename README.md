@@ -204,6 +204,7 @@ Copy `.env.example` files into `.env` (never commit real `.env` files):
 | `GENERATOR_VERSION` | `universal-engine-v1.0.0` | Reported local engine version |
 | `GENERATOR_MAX_ATTEMPTS_MULTIPLIER` | `12` | Bounded generation retry factor |
 | `AUTO_SEED_CURRICULUM` | `true` | Auto-seed base board/grade registry if empty |
+| `ADMIN_API_KEY` | `""` (dev only) | Required in staging/production via `X-Admin-API-Key` to protect `/api/v1/admin/curriculum/*` |
 
 ### Frontend (`frontend/.env`)
 
@@ -250,7 +251,7 @@ Screenshots are not included in this repository yet. Add captures here after run
 ### Current Limitations
 - **Pilot-only curriculum verification:** Only CBSE Class 5 Mathematics (10 classic *Math-Magic* chapters/topics & 10 unique NCERT LO codes) is verified. GSEB and all other boards/classes remain `IMPORTED` or `IN_PROGRESS`.
 - **Textbook edition transition:** NCERT *Maths Mela* (`Code 0533`, Reprint 2026–27) supersedes *Math-Magic* and still needs a dedicated 15-chapter curriculum version.
-- **No teacher/admin authentication yet:** `/api/v1/admin/curriculum/*` and workspace endpoints currently run for single-teacher local development. **Add authentication and RBAC before any shared or public deployment.**
+- **Partial auth hardening:** `/api/v1/admin/curriculum/*` is protected by `ADMIN_API_KEY` (`X-Admin-API-Key`) and fails closed in non-development environments when unset. Full teacher login/RBAC is still needed before multi-user public deployment.
 - **Finite content banks:** Non-algorithmic subject banks (GK, EVS, Social Studies, Hindi, English passages) report template exhaustion cleanly when unique requested counts exceed current bank depth.
 - **Future phases not started:** Scan Answers (QR decoding + OMR evaluation), Learning Insights analytics, Teaching Plans generation, and Progress Tracking computations are UI-ready shells awaiting Phase 5+ backend integration.
 

@@ -61,8 +61,16 @@ def run_migrations_online() -> None:
             render_as_batch=settings.is_sqlite,
         )
 
-        with context.begin_transaction():
-            context.run_migrations()
+        if settings.is_sqlite:
+            # Disable FK checks during SQLite batch table rebuilds so table swaps
+            # cannot trigger accidental cascading deletes of child rows.
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        try:
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            if settings.is_sqlite:
+                connection.exec_driver_sql("PRAGMA foreign_keys=ON")
 
 
 if context.is_offline_mode():

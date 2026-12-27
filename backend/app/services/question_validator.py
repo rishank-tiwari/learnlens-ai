@@ -181,7 +181,8 @@ def validate_assessment_questions(
                             )
                         )
                     else:
-                        norm_opt = normalize_prompt_text(val) or val.lower()
+                        is_punc_q = ("punctuat" in q_text.lower() or "comma" in q_text.lower() or "quotation" in q_text.lower() or "capitalized" in q_text.lower())
+                        norm_opt = re.sub(r"\s+", " ", val.strip()) if is_punc_q else (normalize_prompt_text(val) or val.lower())
                         if norm_opt in seen_opt_values:
                             issues.append(
                                 ValidationIssue(

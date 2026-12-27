@@ -112,6 +112,7 @@ class EnglishEngine(QuestionGenerator):
 
         for _ in range(count):
             src = "LearnLens Curated English Grammar & Original Passages Bank"
+            mode = ""
             if qtype == "passage_based":
                 p = rng.choice(_PASSAGES)
                 prompt = f"Read the passage and answer:\n\"{p['passage']}\"\n\n{p['question']}"
@@ -137,14 +138,39 @@ class EnglishEngine(QuestionGenerator):
                     prompt = f"Choose the correct verb form to complete the sentence: {sent}"
                     expl = f"'{ans}' matches both the subject agreement and time cue in the sentence."
                 else:
-                    prompt = "Choose the correctly punctuated sentence."
-                    ans = "Where is Priya's notebook?"
-                    dists = [
-                        ("Where is Priyas notebook", "Missing possessive apostrophe and question mark."),
-                        ("where is Priya's notebook.", "Missing starting capital letter and question mark."),
-                        ("Where is Priya's, notebook?", "Incorrect comma separating adjective and noun."),
+                    punc_bank = [
+                        ("Choose the correctly punctuated question.", "Where is Priya's notebook?", [
+                            ("Where is Priyas notebook", "Missing possessive apostrophe and question mark."),
+                            ("where is Priya's notebook.", "Missing starting capital letter and question mark."),
+                            ("Where is Priya's, notebook?", "Incorrect comma separating possessive noun and object."),
+                        ], "Questions start with a capital letter, mark possession with 's, and end with a question mark."),
+                        ("Select the sentence with correct comma usage in a list.", "We packed apples, bananas, and oranges for the trip.", [
+                            ("We packed apples bananas and oranges for the trip.", "Missing commas separating items in a series."),
+                            ("We packed, apples, bananas and oranges for the trip.", "Unnecessary comma after the verb 'packed'."),
+                            ("We packed apples; bananas; and oranges for the trip.", "Semicolons are not needed for a simple list."),
+                        ], "Use commas to separate three or more items in a list."),
+                        ("Which sentence uses quotation marks correctly?", 'Rohan said, "I finished my homework."', [
+                            ('Rohan said I finished my homework.', "Missing quotation marks around direct speech."),
+                            ('Rohan said, "I finished my homework.', "Missing closing quotation mark."),
+                            ('Rohan "said, I finished my homework."', "Opening quotation mark placed before the reporting verb."),
+                        ], "Direct speech begins after a comma and is enclosed in matching quotation marks."),
+                        ("Choose the correctly punctuated exclamation.", "What a wonderful science fair!", [
+                            ("what a wonderful science fair!", "Missing starting capital letter."),
+                            ("What a wonderful science fair?", "Exclamatory statements take an exclamation mark, not a question mark."),
+                            ("What, a wonderful science fair!", "Incorrect comma after 'What'."),
+                        ], "Exclamatory sentences start with a capital letter and end with an exclamation mark."),
+                        ("Select the sentence that uses a contraction apostrophe correctly.", "She doesn't want to miss the school bus.", [
+                            ("She does'nt want to miss the school bus.", "Apostrophe is placed incorrectly before the 'n'."),
+                            ("She doesnt want to miss the school bus.", "Missing apostrophe where 'o' is omitted in 'does not'."),
+                            ("She doesn't, want to miss the school bus.", "Unnecessary comma separating verb phrase."),
+                        ], "In the contraction 'doesn't', the apostrophe replaces the omitted 'o'."),
+                        ("Choose the correctly capitalized and punctuated sentence.", "On Monday, Ananya visited Jaipur with her family.", [
+                            ("on monday, ananya visited jaipur with her family.", "Missing capitals for sentence start, day, and proper nouns."),
+                            ("On Monday Ananya visited Jaipur with her family", "Missing comma after introductory phrase and ending period."),
+                            ("On Monday, Ananya visited jaipur with her family.", "Proper noun 'Jaipur' must be capitalized."),
+                        ], "Capitalize the first word, days of the week, and proper nouns, and end with a full stop."),
                     ]
-                    expl = "A question begins with a capital letter, uses an apostrophe for possession (Priya's), and ends with a question mark."
+                    prompt, ans, dists, expl = rng.choice(punc_bank)
 
             prov = {"engine": self.engine_key, "method": method, "source_reference": src}
             if qtype in {"fill_blank", "short_answer"}:
@@ -167,7 +193,7 @@ class EnglishEngine(QuestionGenerator):
                     answer_data={"expected_answer": "True" if is_true else "False"}, provenance=prov, source_reference=src,
                 ))
             else:
-                options, correct_key, misc = make_mcq_options(rng, ans, dists)
+                options, correct_key, misc = make_mcq_options(rng, ans, dists, preserve_case_and_punct=(mode == "punctuation"))
                 items.append(GeneratedItem(
                     question_text=prompt, question_type="passage_based" if qtype == "passage_based" else "mcq_single",
                     options=options, correct_option=correct_key, explanation=expl, skill=skill,

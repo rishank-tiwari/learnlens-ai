@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from io import BytesIO
+from pathlib import Path
+import re
 from xml.sax.saxutils import escape
 
 import qrcode
@@ -10,6 +12,8 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as pdf_canvas
 from reportlab.platypus import (
     Image as RLImage,
@@ -21,21 +25,65 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError, ValidationAppError
 from app.models.assessment import Assessment
 from app.models.assessment_question import AssessmentQuestion
+from app.models.classroom import Classroom
+from app.models.curriculum import Board, Chapter, Topic
 from app.models.student import Student
 from app.models.worksheet_issuance import WorksheetIssuance
 from app.schemas.question import WorksheetIssuanceResponse
 from app.services.assessment_service import get_assessment_or_raise
 from app.services.question_service import list_questions
 
+_REGISTERED_FONT_REGULAR: str | None = None
+_REGISTERED_FONT_BOLD: str | None = None
+
+
+def _ensure_unicode_font() -> tuple[str, str]:
+    """Register a Devanagari/Unicode TrueType font when installed; fallback to Helvetica."""
+    global _REGISTERED_FONT_REGULAR, _REGISTERED_FONT_BOLD
+    if _REGISTERED_FONT_REGULAR and _REGISTERED_FONT_BOLD:
+        return _REGISTERED_FONT_REGULAR, _REGISTERED_FONT_BOLD
+
+    candidates = [
+        (Path(r"C:\Windows\Fonts\Nirmala.ttc"), 0, 1),
+        (Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"), None, None),
+        (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), None, None),
+    ]
+    for path, reg_idx, bold_idx in candidates:
+        if not path.exists():
+            continue
+        try:
+            reg_name = "LearnLensUnicode"
+            bold_name = "LearnLensUnicode-Bold"
+            if reg_idx is not None:
+                pdfmetrics.registerFont(TTFont(reg_name, str(path), subfontIndex=reg_idx))
+                pdfmetrics.registerFont(TTFont(bold_name, str(path), subfontIndex=bold_idx or reg_idx))
+            else:
+                pdfmetrics.registerFont(TTFont(reg_name, str(path)))
+                bold_name = reg_name
+            _REGISTERED_FONT_REGULAR = reg_name
+            _REGISTERED_FONT_BOLD = bold_name
+            return reg_name, bold_name
+        except Exception:
+            continue
+
+    _REGISTERED_FONT_REGULAR = "Helvetica"
+    _REGISTERED_FONT_BOLD = "Helvetica-Bold"
+    return _REGISTERED_FONT_REGULAR, _REGISTERED_FONT_BOLD
+
 
 def _safe_text(value: str | None) -> str:
     return escape((value or "").strip())
+
+
+def _safe_filename_part(value: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "-", value.strip()).strip("-")
+    return cleaned[:48] or "sheet"
 
 
 def _build_qr_buffer(qr_token: str) -> BytesIO:
@@ -52,6 +100,18 @@ def _build_qr_buffer(qr_token: str) -> BytesIO:
     img.save(buffer, format="PNG")
     buffer.seek(0)
     return buffer
+
+
+def _curriculum_badge_text(db: Session, assessment: Assessment) -> str:
+    board = db.get(Board, assessment.board_id) if assessment.board_id else None
+    chapter = db.get(Chapter, assessment.chapter_id) if assessment.chapter_id else None
+    topic = db.get(Topic, assessment.topic_id) if assessment.topic_id else None
+    board_label = board.code if board else "General"
+    if chapter and topic and chapter.verification_status == "VERIFIED" and topic.verification_status == "VERIFIED":
+        return f"{board_label} • Verified Curriculum ({chapter.name})"
+    if chapter and chapter.verification_status == "VERIFIED":
+        return f"{board_label} • Chapter Verified ({chapter.name})"
+    return f"{board_label} • Draft / Unverified Syllabus"
 
 
 class _NumberedCanvas(pdf_canvas.Canvas):
@@ -77,6 +137,51 @@ class _NumberedCanvas(pdf_canvas.Canvas):
             )
             super().showPage()
         super().save()
+
+
+def verify_qr_token(db: Session, qr_token: str) -> dict[str, object]:
+    """Validate an opaque QR token and return associated sheet metadata."""
+    cleaned = (qr_token or "").strip()
+    if not cleaned:
+        raise ValidationAppError("Please enter a worksheet QR token to verify.")
+    row = db.execute(
+        select(WorksheetIssuance, Student, Assessment, Classroom)
+        .join(Student, WorksheetIssuance.student_id == Student.id)
+        .join(Assessment, WorksheetIssuance.assessment_id == Assessment.id)
+        .join(Classroom, Assessment.class_id == Classroom.id)
+        .where(WorksheetIssuance.qr_token == cleaned)
+    ).first()
+    if not row:
+        raise NotFoundError("This QR sheet reference was not found in LearnLens AI.")
+    iss, stu, asm, cls = row
+    q_count = int(
+        db.scalar(
+            select(func.count(AssessmentQuestion.id)).where(
+                AssessmentQuestion.assessment_id == asm.id
+            )
+        )
+        or 0
+    )
+    return {
+        "valid": True,
+        "qr_token": iss.qr_token,
+        "issuance_id": iss.id,
+        "status": iss.status,
+        "issued_at": iss.issued_at.isoformat(),
+        "assessment_id": asm.id,
+        "assessment_title": asm.title,
+        "assessment_status": asm.status,
+        "subject": asm.subject,
+        "question_count": q_count,
+        "class_id": cls.id,
+        "class_name": cls.display_name,
+        "grade": cls.grade,
+        "academic_year": cls.academic_year,
+        "student_id": stu.id,
+        "student_name": stu.name,
+        "roll_number": stu.roll_number,
+        "pii_in_qr_token": False,
+    }
 
 
 def list_issuances(db: Session, assessment_id: str) -> list[WorksheetIssuanceResponse]:
@@ -176,18 +281,19 @@ def _get_or_create_issuance(
 
 
 def _build_pdf_styles() -> dict[str, ParagraphStyle]:
+    reg_font, bold_font = _ensure_unicode_font()
     base = getSampleStyleSheet()
     return {
-        "brand": ParagraphStyle("brand", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=8, textColor=colors.HexColor("#333333")),
-        "title": ParagraphStyle("title", parent=base["Heading1"], fontName="Helvetica-Bold", fontSize=16, leading=19, textColor=colors.black, spaceAfter=2),
-        "subtitle": ParagraphStyle("subtitle", parent=base["Normal"], fontName="Helvetica", fontSize=9.5, textColor=colors.HexColor("#333333")),
+        "brand": ParagraphStyle("brand", parent=base["Normal"], fontName=bold_font, fontSize=8, textColor=colors.HexColor("#333333")),
+        "title": ParagraphStyle("title", parent=base["Heading1"], fontName=bold_font, fontSize=15, leading=19, textColor=colors.black, spaceAfter=2),
+        "subtitle": ParagraphStyle("subtitle", parent=base["Normal"], fontName=reg_font, fontSize=9, leading=12, textColor=colors.HexColor("#333333")),
         "qr_caption": ParagraphStyle("qr_caption", parent=base["Normal"], fontName="Helvetica", fontSize=6.5, alignment=1, textColor=colors.HexColor("#444444")),
-        "meta": ParagraphStyle("meta", parent=base["Normal"], fontName="Helvetica", fontSize=9.5, textColor=colors.black),
-        "instructions": ParagraphStyle("instructions", parent=base["Normal"], fontName="Helvetica-Oblique", fontSize=9, textColor=colors.HexColor("#222222")),
-        "question": ParagraphStyle("question", parent=base["Normal"], fontName="Helvetica", fontSize=10, leading=13.5, textColor=colors.black),
+        "meta": ParagraphStyle("meta", parent=base["Normal"], fontName=reg_font, fontSize=9.5, leading=12, textColor=colors.black),
+        "instructions": ParagraphStyle("instructions", parent=base["Normal"], fontName=reg_font, fontSize=9, leading=12, textColor=colors.HexColor("#222222")),
+        "question": ParagraphStyle("question", parent=base["Normal"], fontName=reg_font, fontSize=10, leading=14, textColor=colors.black),
         "bubble": ParagraphStyle("bubble", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=11, alignment=1, textColor=colors.black),
-        "option": ParagraphStyle("option", parent=base["Normal"], fontName="Helvetica", fontSize=9.5, leading=12.5, textColor=colors.black),
-        "small": ParagraphStyle("small", parent=base["Normal"], fontName="Helvetica", fontSize=8, leading=10.5, textColor=colors.HexColor("#222222")),
+        "option": ParagraphStyle("option", parent=base["Normal"], fontName=reg_font, fontSize=9.5, leading=13, textColor=colors.black),
+        "small": ParagraphStyle("small", parent=base["Normal"], fontName=reg_font, fontSize=8, leading=11, textColor=colors.HexColor("#222222")),
     }
 
 
@@ -198,19 +304,21 @@ def _append_student_sheet_story(
     issuance: WorksheetIssuance,
     questions: list[AssessmentQuestion],
     styles: dict[str, ParagraphStyle],
+    curriculum_label: str,
 ) -> None:
     qr_img = RLImage(_build_qr_buffer(issuance.qr_token), width=26 * mm, height=26 * mm)
     short_ref = issuance.qr_token[:10]
 
     header_left = [
-        Paragraph("<b>LEARNLENS AI</b> &nbsp;|&nbsp; STUDENT WORKSHEET", styles["brand"]),
-        Spacer(1, 2 * mm),
+        Paragraph("LEARNLENS AI  |  STUDENT WORKSHEET", styles["brand"]),
+        Spacer(1, 1.5 * mm),
         Paragraph(_safe_text(assessment.title), styles["title"]),
         Paragraph(
-            f"{_safe_text(assessment.classroom.display_name)} &bull; "
+            f"{_safe_text(assessment.classroom.display_name)} ({_safe_text(assessment.classroom.academic_year)}) &bull; "
             f"{_safe_text(assessment.subject)} &bull; {len(questions)} Questions",
             styles["subtitle"],
         ),
+        Paragraph(_safe_text(curriculum_label), styles["small"]),
     ]
     qr_cell = [qr_img, Paragraph(f"Sheet Ref: {_safe_text(short_ref)}", styles["qr_caption"])]
 
@@ -234,8 +342,8 @@ def _append_student_sheet_story(
     info_table = Table(
         [
             [
-                Paragraph(f"<b>Student Name:</b> {_safe_text(student.name)}", styles["meta"]),
-                Paragraph(f"<b>Roll Number:</b> {_safe_text(student.roll_number)}", styles["meta"]),
+                Paragraph(f"Student Name: {_safe_text(student.name)}", styles["meta"]),
+                Paragraph(f"Roll Number: {_safe_text(student.roll_number)}", styles["meta"]),
             ]
         ],
         colWidths=[usable_width * 0.65, usable_width * 0.35],
@@ -256,15 +364,15 @@ def _append_student_sheet_story(
 
     instructions_text = (
         assessment.instructions
-        or "Fill in ONE circle completely for each question using a dark pencil or pen."
+        or "Fill in ONE circle completely for each multiple-choice question using a dark pencil or pen. Write clearly on the lines for short/numeric questions."
     )
     story.append(Spacer(1, 3 * mm))
-    story.append(Paragraph(f"<b>Instructions:</b> {_safe_text(instructions_text)}", styles["instructions"]))
+    story.append(Paragraph(f"Instructions: {_safe_text(instructions_text)}", styles["instructions"]))
     story.append(Spacer(1, 4 * mm))
 
     for q in questions:
         block = [
-            Paragraph(f"<b>{q.question_order}.</b> {_safe_text(q.question_text)}", styles["question"]),
+            Paragraph(f"{q.question_order}. {_safe_text(q.question_text)}", styles["question"]),
             Spacer(1, 1.5 * mm),
         ]
         if q.options:
@@ -272,7 +380,7 @@ def _append_student_sheet_story(
             opt_rows = [
                 [
                     Paragraph("O", styles["bubble"]),
-                    Paragraph(f"<b>{opt_key}.</b> {_safe_text(str(q.options.get(opt_key, '')))}", styles["option"]),
+                    Paragraph(f"{opt_key}. {_safe_text(str(q.options.get(opt_key, '')))}", styles["option"]),
                 ]
                 for opt_key in opt_keys
             ]
@@ -290,8 +398,10 @@ def _append_student_sheet_story(
             )
             block.append(opt_table)
         else:
-            ans_line = "Answer: _______________________________________________"
-            block.append(Paragraph(ans_line, styles["option"]))
+            block.append(Paragraph("Answer: _______________________________________________", styles["option"]))
+            if q.question_type == "short_answer":
+                block.append(Spacer(1, 4 * mm))
+                block.append(Paragraph("_______________________________________________________", styles["option"]))
         block.append(Spacer(1, 4 * mm))
         story.append(KeepTogether(block))
 
@@ -320,7 +430,7 @@ def render_worksheets_pdf(
         if not student:
             raise NotFoundError("We could not find that student in this assessment's class.")
         students = [student]
-        filename = f"worksheet-roll-{student.roll_number}.pdf"
+        filename = f"worksheet-roll-{_safe_filename_part(student.roll_number)}.pdf"
     else:
         students = list(
             db.scalars(
@@ -333,15 +443,18 @@ def render_worksheets_pdf(
             raise ValidationAppError(
                 "Add at least one student to this class before printing class worksheets."
             )
-        filename = f"class-worksheets-{assessment.id[:12]}.pdf"
+        filename = f"class-worksheets-{_safe_filename_part(assessment.id[:12])}.pdf"
 
+    curriculum_label = _curriculum_badge_text(db, assessment)
     styles = _build_pdf_styles()
     story: list = []
     for idx, student in enumerate(students):
         if idx > 0:
             story.append(PageBreak())
         issuance = _get_or_create_issuance(db, assessment, student)
-        _append_student_sheet_story(story, assessment, student, issuance, questions, styles)
+        _append_student_sheet_story(
+            story, assessment, student, issuance, questions, styles, curriculum_label
+        )
 
     if assessment.status == "approved":
         assessment.status = "ready_to_print"
@@ -369,45 +482,52 @@ def render_answer_key_pdf(db: Session, assessment_id: str) -> tuple[bytes, str]:
             "This assessment has no questions yet. Generate questions before printing an answer key."
         )
 
+    curriculum_label = _curriculum_badge_text(db, assessment)
     styles = _build_pdf_styles()
     story: list = [
-        Paragraph("<b>LEARNLENS AI</b> &nbsp;|&nbsp; TEACHER ANSWER KEY (CONFIDENTIAL)", styles["brand"]),
+        Paragraph("LEARNLENS AI  |  TEACHER ANSWER KEY (CONFIDENTIAL)", styles["brand"]),
         Spacer(1, 2 * mm),
         Paragraph(_safe_text(assessment.title), styles["title"]),
         Paragraph(
-            f"{_safe_text(assessment.classroom.display_name)} &bull; "
+            f"{_safe_text(assessment.classroom.display_name)} ({_safe_text(assessment.classroom.academic_year)}) &bull; "
             f"{_safe_text(assessment.subject)} &bull; "
-            f"Difficulty: {_safe_text(assessment.difficulty.capitalize())} &bull; "
+            f"Difficulty: {_safe_text(assessment.difficulty.replace('_', ' ').title())} &bull; "
             f"{len(questions)} Questions",
             styles["subtitle"],
         ),
+        Paragraph(_safe_text(curriculum_label), styles["small"]),
         Spacer(1, 5 * mm),
     ]
 
     table_data = [
         [
-            Paragraph("<b>#</b>", styles["small"]),
-            Paragraph("<b>Ans</b>", styles["small"]),
-            Paragraph("<b>Skill & Difficulty</b>", styles["small"]),
-            Paragraph("<b>Explanation & Wrong-Option Notes</b>", styles["small"]),
+            Paragraph("#", styles["brand"]),
+            Paragraph("Answer", styles["brand"]),
+            Paragraph("Skill & Type", styles["brand"]),
+            Paragraph("Explanation & Misconception Notes", styles["brand"]),
         ]
     ]
     for q in questions:
+        ans_display = (
+            q.correct_option
+            if q.options
+            else str((q.answer_data or {}).get("expected_answer", q.correct_option))
+        )
         misc_lines = [
-            f"<b>{k}:</b> {_safe_text(v)}"
+            f"{k}: {_safe_text(v)}"
             for k, v in (q.misconception_mappings or {}).items()
             if k != q.correct_option and str(v).strip()
         ]
-        detail_html = f"<b>Answer:</b> {_safe_text(q.explanation)}"
+        detail_html = f"Explanation: {_safe_text(q.explanation)}"
         if misc_lines:
             detail_html += "<br/>" + "<br/>".join(misc_lines)
 
         table_data.append(
             [
                 Paragraph(str(q.question_order), styles["small"]),
-                Paragraph(f"<b>{q.correct_option}</b>", styles["small"]),
+                Paragraph(_safe_text(ans_display), styles["brand"]),
                 Paragraph(
-                    f"{_safe_text(q.skill)}<br/><i>{_safe_text(q.difficulty.capitalize())}</i>",
+                    f"{_safe_text(q.skill)}<br/>{_safe_text((q.question_type or 'mcq_single').replace('_', ' '))} • {_safe_text(q.difficulty.replace('_', ' '))}",
                     styles["small"],
                 ),
                 Paragraph(detail_html, styles["small"]),
@@ -417,7 +537,7 @@ def render_answer_key_pdf(db: Session, assessment_id: str) -> tuple[bytes, str]:
     usable_width = A4[0] - 32 * mm
     table = Table(
         table_data,
-        colWidths=[10 * mm, 12 * mm, 46 * mm, usable_width - 68 * mm],
+        colWidths=[10 * mm, 24 * mm, 44 * mm, usable_width - 78 * mm],
         repeatRows=1,
     )
     table.setStyle(
@@ -446,4 +566,4 @@ def render_answer_key_pdf(db: Session, assessment_id: str) -> tuple[bytes, str]:
         title=f"{assessment.title} — Teacher Answer Key",
     )
     doc.build(story, canvasmaker=_NumberedCanvas)
-    return buffer.getvalue(), f"answer-key-{assessment.id[:12]}.pdf"
+    return buffer.getvalue(), f"answer-key-{_safe_filename_part(assessment.id[:12])}.pdf"

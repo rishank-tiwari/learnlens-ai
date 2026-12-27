@@ -10,6 +10,7 @@ from fastapi import APIRouter, Body, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.core.security import require_admin_access
 from app.db.session import get_db
 from app.services import (
     curriculum_extraction_service,
@@ -18,7 +19,11 @@ from app.services import (
     curriculum_verification_service,
 )
 
-router = APIRouter(prefix="/admin/curriculum", tags=["Curriculum Admin"])
+router = APIRouter(
+    prefix="/admin/curriculum",
+    tags=["Curriculum Admin"],
+    dependencies=[Depends(require_admin_access)],
+)
 
 
 class CurriculumImportRequest(BaseModel):

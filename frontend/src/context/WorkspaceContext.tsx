@@ -61,6 +61,7 @@ export interface CreateStudentInput {
 export interface UpdateAssessmentInput {
   title?: string;
   subject?: string;
+  topic?: string | null;
   skills?: string[];
   difficulty?: DifficultyLevel;
   questionCount?: number;

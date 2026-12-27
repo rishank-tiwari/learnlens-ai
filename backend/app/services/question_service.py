@@ -288,15 +288,25 @@ def generate_questions_for_assessment(
 
     orm_rows: list[AssessmentQuestion] = []
     for idx, item in enumerate(items, start=1):
-        if alignment.get("chapter_source_document") or alignment.get("topic_source_document"):
-            item.provenance = {
-                **(item.provenance or {}),
-                "verified_source_document": alignment.get("topic_source_document") or alignment.get("chapter_source_document"),
-                "page_references": alignment.get("topic_page_references") or alignment.get("chapter_page_references"),
-                "chapter_verification_status": alignment.get("chapter_verification_status"),
-                "topic_verification_status": alignment.get("topic_verification_status"),
-                "verified_learning_outcome_codes": alignment.get("verified_learning_outcome_codes") or [],
-            }
+        is_syllabus_verified = bool(
+            alignment.get("chapter_verification_status") == "VERIFIED"
+            and alignment.get("topic_verification_status") == "VERIFIED"
+            and len(alignment.get("verified_learning_outcome_codes") or []) > 0
+        )
+        item.provenance = {
+            **(item.provenance or {}),
+            "board_code": board_code,
+            "grade_number": config.grade_number,
+            "subject_code": config.subject_code,
+            "chapter_name": config.chapter_name,
+            "topic_name": config.topic_name,
+            "syllabus_verified": is_syllabus_verified,
+            "verified_source_document": alignment.get("topic_source_document") or alignment.get("chapter_source_document"),
+            "page_references": alignment.get("topic_page_references") or alignment.get("chapter_page_references"),
+            "chapter_verification_status": alignment.get("chapter_verification_status"),
+            "topic_verification_status": alignment.get("topic_verification_status"),
+            "verified_learning_outcome_codes": alignment.get("verified_learning_outcome_codes") or [],
+        }
         row = _to_orm_question(assessment_id, idx, item)
         db.add(row)
         db.flush()

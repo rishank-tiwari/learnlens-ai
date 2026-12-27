@@ -48,6 +48,18 @@ export function BulkCsvImportModal({
     const file = files[0];
     if (!file) return;
     setReadError(null);
+    if (file.size > 2 * 1024 * 1024) {
+      setReadError("This file is too large. Please upload a CSV file smaller than 2 MB.");
+      setParsedRows([]);
+      setFileName(file.name);
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith(".csv") && file.type && !file.type.includes("csv") && !file.type.includes("text")) {
+      setReadError("Please select a valid .csv spreadsheet file.");
+      setParsedRows([]);
+      setFileName(file.name);
+      return;
+    }
     try {
       const content = await file.text();
       const rows = parseStudentCsv(content, existingStudents);

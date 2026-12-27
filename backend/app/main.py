@@ -135,7 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             else "Some information could not be accepted. Please review the form."
         )
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422),
             content={"detail": friendly},
         )
 
