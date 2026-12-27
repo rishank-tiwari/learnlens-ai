@@ -1,0 +1,10 @@
+[project]
+name = "learnlens-ai-backend"
+version = "0.1.0"
+description = "LearnLens AI FastAPI backend foundation (Phase 1)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --tb=short"

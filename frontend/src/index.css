@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+
+  /* Core pastel palette tokens (TAITOR / Phenomenon inspired, WCAG-refined) */
+  --color-sage: #d5e5bd;
+  --color-sage-soft: #ecf3e1;
+  --color-sage-subtle: #f3f7ec;
+  --color-sage-border: #bfd2a3;
+  --color-sage-ink: #2c3820;
+
+  --color-sky: #5688ed;
+  --color-brand: #396cd4;
+  --color-brand-dark: #2c57b5;
+  --color-brand-soft: #eaf0fd;
+  --color-brand-soft-border: #c5d6f8;
+
+  --color-lavender: #c9b8e8;
+  --color-lavender-soft: #f2edfa;
+  --color-lavender-border: #d9cbf0;
+  --color-lavender-ink: #47366d;
+
+  --color-butter: #f3e49a;
+  --color-butter-soft: #fbf5d6;
+  --color-butter-border: #e7d582;
+  --color-butter-ink: #57460c;
+
+  /* Warm off-white workspace & neutral surfaces */
+  --color-canvas: #f8f8f3;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f3f3ec;
+  --color-line: #e2e3d9;
+  --color-line-strong: #cbcdc0;
+
+  /* Ink hierarchy */
+  --color-ink: #252822;
+  --color-ink-secondary: #484d43;
+  --color-ink-muted: #5f6459;
+
+  /* Semantic feedback */
+  --color-success: #285d38;
+  --color-success-soft: #e7f2df;
+  --color-success-border: #bfd6b3;
+
+  --color-warning: #715109;
+  --color-warning-soft: #fbf3cf;
+  --color-warning-border: #e8d27d;
+
+  --color-danger: #9f2d2d;
+  --color-danger-soft: #fceeed;
+  --color-danger-border: #edc3c0;
+
+  --color-coral: #9f4632;
+  --color-coral-soft: #fdf0ec;
+  --color-coral-border: #efccc2;
+
+  /* Calm, minimal shadows */
+  --shadow-card: 0 1px 2px rgba(37, 40, 34, 0.04);
+  --shadow-nav: 0 1px 3px rgba(37, 40, 34, 0.05);
+  --shadow-popover: 0 12px 32px rgba(37, 40, 34, 0.12), 0 2px 8px rgba(37, 40, 34, 0.06);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-sky);
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle architectural grid surfaces used sparingly on onboarding & hero panels */
+.bg-grid-warm {
+  background-color: var(--color-surface);
+  background-image:
+    linear-gradient(to right, rgba(37, 40, 34, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 40, 34, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.bg-grid-sage {
+  background-color: var(--color-sage-soft);
+  background-image:
+    linear-gradient(to right, rgba(44, 56, 32, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(44, 56, 32, 0.055) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.bg-grid-lavender {
+  background-color: var(--color-lavender-soft);
+  background-image:
+    linear-gradient(to right, rgba(71, 54, 109, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(71, 54, 109, 0.05) 1px, transparent 1px);
+  background-size: 26px 26px;
+}

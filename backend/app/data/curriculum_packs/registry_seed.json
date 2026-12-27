@@ -1,0 +1,692 @@
+{
+  "pack_name": "learnlens_registry_seed",
+  "pack_version": "1.0.0",
+  "academic_year": "2026-2027",
+  "boards": [
+    {
+      "code": "CBSE",
+      "name": "Central Board of Secondary Education (CBSE)",
+      "board_type": "national",
+      "country": "India",
+      "state": null,
+      "notes": "National curriculum board. CBSE-affiliated schools in Delhi use CBSE identity, not DBSE."
+    },
+    {
+      "code": "GSEB",
+      "name": "Gujarat Secondary and Higher Secondary Education Board (GSEB)",
+      "board_type": "state",
+      "country": "India",
+      "state": "Gujarat",
+      "notes": "State board of Gujarat aligned with GCERT curriculum frameworks."
+    },
+    {
+      "code": "MSBSHSE",
+      "name": "Maharashtra State Board of Secondary and Higher Secondary Education (MSBSHSE)",
+      "board_type": "state",
+      "country": "India",
+      "state": "Maharashtra",
+      "notes": "State board of Maharashtra aligned with Balbharati textbooks."
+    },
+    {
+      "code": "UPMSP",
+      "name": "Uttar Pradesh Madhyamik Shiksha Parishad (UPMSP)",
+      "board_type": "state",
+      "country": "India",
+      "state": "Uttar Pradesh",
+      "notes": "State board of Uttar Pradesh aligned with SCERT UP / NCERT adoption."
+    },
+    {
+      "code": "RBSE",
+      "name": "Board of Secondary Education, Rajasthan (RBSE)",
+      "board_type": "state",
+      "country": "India",
+      "state": "Rajasthan",
+      "notes": "State board of Rajasthan aligned with Rajasthan SCERT / NCERT adoption."
+    },
+    {
+      "code": "DBSE",
+      "name": "Delhi Board of School Education (DBSE)",
+      "board_type": "state",
+      "country": "India",
+      "state": "Delhi",
+      "notes": "Delhi state board only. CBSE schools located in Delhi must select CBSE."
+    },
+    {
+      "code": "CISCE",
+      "name": "Council for the Indian School Certificate Examinations (CISCE)",
+      "board_type": "private",
+      "country": "India",
+      "state": null,
+      "notes": "Administers ICSE (Class 10) and ISC (Class 12) examinations."
+    }
+  ],
+  "grades": [
+    {
+      "grade_number": 1,
+      "name": "Class 1"
+    },
+    {
+      "grade_number": 2,
+      "name": "Class 2"
+    },
+    {
+      "grade_number": 3,
+      "name": "Class 3"
+    },
+    {
+      "grade_number": 4,
+      "name": "Class 4"
+    },
+    {
+      "grade_number": 5,
+      "name": "Class 5"
+    },
+    {
+      "grade_number": 6,
+      "name": "Class 6"
+    },
+    {
+      "grade_number": 7,
+      "name": "Class 7"
+    },
+    {
+      "grade_number": 8,
+      "name": "Class 8"
+    },
+    {
+      "grade_number": 9,
+      "name": "Class 9"
+    },
+    {
+      "grade_number": 10,
+      "name": "Class 10"
+    },
+    {
+      "grade_number": 11,
+      "name": "Class 11"
+    },
+    {
+      "grade_number": 12,
+      "name": "Class 12"
+    }
+  ],
+  "streams": [
+    {
+      "code": "science",
+      "name": "Science"
+    },
+    {
+      "code": "commerce",
+      "name": "Commerce"
+    },
+    {
+      "code": "humanities",
+      "name": "Humanities / Arts"
+    }
+  ],
+  "subjects": [
+    {
+      "code": "MATH",
+      "name": "Mathematics",
+      "name_local": "गणित",
+      "subject_category": "core",
+      "engine_key": "mathematics"
+    },
+    {
+      "code": "ENG",
+      "name": "English",
+      "name_local": "अंग्रेज़ी",
+      "subject_category": "language",
+      "engine_key": "english"
+    },
+    {
+      "code": "HIN",
+      "name": "Hindi",
+      "name_local": "हिन्दी",
+      "subject_category": "language",
+      "engine_key": "hindi"
+    },
+    {
+      "code": "EVS",
+      "name": "Environmental Studies (EVS)",
+      "name_local": "पर्यावरण अध्ययन",
+      "subject_category": "core",
+      "engine_key": "evs"
+    },
+    {
+      "code": "SCI",
+      "name": "Science",
+      "name_local": "विज्ञान",
+      "subject_category": "core",
+      "engine_key": "science"
+    },
+    {
+      "code": "PHY",
+      "name": "Physics",
+      "name_local": "भौतिक विज्ञान",
+      "subject_category": "science",
+      "engine_key": "science"
+    },
+    {
+      "code": "CHEM",
+      "name": "Chemistry",
+      "name_local": "रसायन विज्ञान",
+      "subject_category": "science",
+      "engine_key": "science"
+    },
+    {
+      "code": "BIO",
+      "name": "Biology",
+      "name_local": "जीव विज्ञान",
+      "subject_category": "science",
+      "engine_key": "science"
+    },
+    {
+      "code": "SST",
+      "name": "Social Studies",
+      "name_local": "सामाजिक अध्ययन",
+      "subject_category": "core",
+      "engine_key": "social_studies"
+    },
+    {
+      "code": "HIST",
+      "name": "History",
+      "name_local": "इतिहास",
+      "subject_category": "humanities",
+      "engine_key": "social_studies"
+    },
+    {
+      "code": "GEO",
+      "name": "Geography",
+      "name_local": "भूगोल",
+      "subject_category": "humanities",
+      "engine_key": "social_studies"
+    },
+    {
+      "code": "POL",
+      "name": "Political Science",
+      "name_local": "राजनीति विज्ञान",
+      "subject_category": "humanities",
+      "engine_key": "social_studies"
+    },
+    {
+      "code": "ECON",
+      "name": "Economics",
+      "name_local": "अर्थशास्त्र",
+      "subject_category": "commerce_humanities",
+      "engine_key": "social_studies"
+    },
+    {
+      "code": "CS",
+      "name": "Computer Science",
+      "name_local": "कंप्यूटर विज्ञान",
+      "subject_category": "elective",
+      "engine_key": "computer_science"
+    },
+    {
+      "code": "GK",
+      "name": "General Knowledge",
+      "name_local": "सामान्य ज्ञान",
+      "subject_category": "enrichment",
+      "engine_key": "general_knowledge"
+    }
+  ],
+  "grade_subject_rules": {
+    "1-5": {
+      "stream": null,
+      "subjects": [
+        "MATH",
+        "ENG",
+        "HIN",
+        "EVS",
+        "CS",
+        "GK"
+      ]
+    },
+    "6-10": {
+      "stream": null,
+      "subjects": [
+        "MATH",
+        "ENG",
+        "HIN",
+        "SCI",
+        "SST",
+        "CS",
+        "GK"
+      ]
+    },
+    "11-12": {
+      "science": [
+        "MATH",
+        "PHY",
+        "CHEM",
+        "BIO",
+        "ENG",
+        "CS"
+      ],
+      "commerce": [
+        "ECON",
+        "MATH",
+        "ENG",
+        "HIN",
+        "CS"
+      ],
+      "humanities": [
+        "HIST",
+        "GEO",
+        "POL",
+        "ECON",
+        "ENG",
+        "HIN"
+      ]
+    }
+  },
+  "chapters_seed": [
+    {
+      "subject_code": "MATH",
+      "grades": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "chapter_number": 1,
+      "name": "Numbers & Basic Operations",
+      "topics": [
+        "Addition & Subtraction",
+        "Multiplication & Division",
+        "Place Value"
+      ],
+      "skills": [
+        "Arithmetic fluency",
+        "Mental calculation",
+        "Number sense"
+      ]
+    },
+    {
+      "subject_code": "MATH",
+      "grades": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "chapter_number": 2,
+      "name": "Fractions & Decimals",
+      "topics": [
+        "Adding & Subtracting Fractions",
+        "Decimal Operations"
+      ],
+      "skills": [
+        "Fractions & decimals",
+        "Equivalent fractions"
+      ]
+    },
+    {
+      "subject_code": "MATH",
+      "grades": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "chapter_number": 3,
+      "name": "Perimeter, Area & Geometry",
+      "topics": [
+        "Rectangles & Triangles",
+        "Angle Sum Property"
+      ],
+      "skills": [
+        "Area & perimeter",
+        "Geometry reasoning"
+      ]
+    },
+    {
+      "subject_code": "MATH",
+      "grades": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "chapter_number": 4,
+      "name": "Algebra, Ratio & Percentages",
+      "topics": [
+        "Linear Equations",
+        "Ratio & Proportion",
+        "Percentages"
+      ],
+      "skills": [
+        "Linear equations",
+        "Ratio & proportion",
+        "Percentages"
+      ]
+    },
+    {
+      "subject_code": "MATH",
+      "grades": [
+        9,
+        10
+      ],
+      "chapter_number": 5,
+      "name": "Quadratics, Trigonometry & Probability",
+      "topics": [
+        "Quadratic Equations",
+        "Special Angle Ratios",
+        "Basic Probability"
+      ],
+      "skills": [
+        "Quadratic equations",
+        "Trigonometry",
+        "Probability & statistics"
+      ]
+    },
+    {
+      "subject_code": "MATH",
+      "grades": [
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Calculus & Statistics Foundations",
+      "topics": [
+        "Differentiation Power Rule",
+        "Probability & Mean"
+      ],
+      "skills": [
+        "Calculus",
+        "Probability & statistics"
+      ]
+    },
+    {
+      "subject_code": "ENG",
+      "grades": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Grammar, Vocabulary & Comprehension",
+      "topics": [
+        "Synonyms & Antonyms",
+        "Parts of Speech & Tenses",
+        "Reading Comprehension"
+      ],
+      "skills": [
+        "Vocabulary",
+        "Grammar & tenses",
+        "Reading comprehension"
+      ]
+    },
+    {
+      "subject_code": "HIN",
+      "grades": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "व्याकरण एवं अपठित बोध",
+      "topics": [
+        "संज्ञा, सर्वनाम, विशेषण एवं क्रिया",
+        "पर्यायवाची, विलोम एवं मुहावरे",
+        "अपठित गद्यांश"
+      ],
+      "skills": [
+        "व्याकरण",
+        "शब्द भंडार",
+        "अपठित गद्यांश"
+      ]
+    },
+    {
+      "subject_code": "EVS",
+      "grades": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "chapter_number": 1,
+      "name": "Our Environment & Everyday Science",
+      "topics": [
+        "Plants & Animals",
+        "Health & Hygiene",
+        "Natural Resources"
+      ],
+      "skills": [
+        "Plants & animals",
+        "Environment & conservation",
+        "Health & community"
+      ]
+    },
+    {
+      "subject_code": "SCI",
+      "grades": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "chapter_number": 1,
+      "name": "Foundations of Physics, Chemistry & Biology",
+      "topics": [
+        "Motion, Force & Ohm's Law",
+        "Elements, Acids & Water",
+        "Cells & Photosynthesis"
+      ],
+      "skills": [
+        "Force & motion",
+        "Chemical symbols & pH",
+        "Cell biology & life processes"
+      ]
+    },
+    {
+      "subject_code": "PHY",
+      "grades": [
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Mechanics & Electricity Fundamentals",
+      "topics": [
+        "Force, Energy & Units",
+        "Ohm's Law & Light"
+      ],
+      "skills": [
+        "Force & motion",
+        "Electricity & optics"
+      ]
+    },
+    {
+      "subject_code": "CHEM",
+      "grades": [
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Atomic Structure & Chemical Basics",
+      "topics": [
+        "Elements & Formulas",
+        "Acids, Bases & pH"
+      ],
+      "skills": [
+        "Chemical symbols & pH",
+        "Atomic structure"
+      ]
+    },
+    {
+      "subject_code": "BIO",
+      "grades": [
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Cell Biology & Human Physiology",
+      "topics": [
+        "Cell Organelles",
+        "Photosynthesis & Circulation"
+      ],
+      "skills": [
+        "Cell biology & life processes"
+      ]
+    },
+    {
+      "subject_code": "SST",
+      "grades": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "chapter_number": 1,
+      "name": "India: History, Geography, Civics & Economy",
+      "topics": [
+        "Modern Indian History",
+        "Indian Geography",
+        "Democracy & Sectors"
+      ],
+      "skills": [
+        "Historical & civic understanding",
+        "Geography & earth science",
+        "Economic sectors"
+      ]
+    },
+    {
+      "subject_code": "HIST",
+      "grades": [
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Themes in Indian History",
+      "topics": [
+        "Harappan to Constitutional Era"
+      ],
+      "skills": [
+        "Historical & civic understanding"
+      ]
+    },
+    {
+      "subject_code": "GEO",
+      "grades": [
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Physical & Indian Geography",
+      "topics": [
+        "Earth Layers & Indian Rivers"
+      ],
+      "skills": [
+        "Geography & earth science"
+      ]
+    },
+    {
+      "subject_code": "POL",
+      "grades": [
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Indian Constitution & Governance",
+      "topics": [
+        "Organs of Government"
+      ],
+      "skills": [
+        "Historical & civic understanding"
+      ]
+    },
+    {
+      "subject_code": "ECON",
+      "grades": [
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Economic Development Basics",
+      "topics": [
+        "Sectors & GDP"
+      ],
+      "skills": [
+        "Economic sectors"
+      ]
+    },
+    {
+      "subject_code": "CS",
+      "grades": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "chapter_number": 1,
+      "name": "Computing, Number Systems & Logic",
+      "topics": [
+        "Hardware & Networks",
+        "Binary & Boolean Logic",
+        "Algorithms & Loops"
+      ],
+      "skills": [
+        "Computer fundamentals",
+        "Binary & number systems",
+        "Algorithms & logic"
+      ]
+    },
+    {
+      "subject_code": "GK",
+      "grades": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "chapter_number": 1,
+      "name": "Evergreen General Awareness",
+      "topics": [
+        "World Geography & Symbols",
+        "Science Facts"
+      ],
+      "skills": [
+        "General awareness"
+      ]
+    }
+  ]
+}

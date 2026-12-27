@@ -1,0 +1,149 @@
+{
+  "sources": [
+    {
+      "board_code": "CBSE",
+      "institution": "Central Board of Secondary Education (CBSE)",
+      "document_title": "CBSE Academic Curriculum Portal",
+      "source_url": "https://cbseacademic.nic.in/curriculum.html",
+      "academic_year": "2026-2027",
+      "grade_range": "9-12",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Official CBSE secondary and senior secondary curriculum portal; CBSE schools in Delhi use CBSE identity (not DBSE)."
+    },
+    {
+      "board_code": "CBSE",
+      "institution": "Central Board of Secondary Education (CBSE)",
+      "document_title": "CBSE Curriculum Archive",
+      "source_url": "https://cbseacademic.nic.in/curriculum_archive.html",
+      "academic_year": "archive",
+      "grade_range": "9-12",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Historical CBSE syllabus archive for version comparison."
+    },
+    {
+      "board_code": null,
+      "institution": "National Council of Educational Research and Training (NCERT)",
+      "document_title": "Learning Outcomes at the Elementary Stage (tilops101.pdf)",
+      "source_url": "https://ncert.nic.in/pdf/publication/otherpublications/tilops101.pdf",
+      "academic_year": "2017-active",
+      "grade_range": "1-8",
+      "subject_code": "MATH",
+      "document_type": "learning_outcomes",
+      "local_file_path": "backend/app/data/official_docs/ncert_tilops101_learning_outcomes.pdf",
+      "verification_status": "IMPORTED",
+      "notes": "National elementary-stage learning outcomes reference published by NCERT; used as authoritative baseline for Class 5 Mathematics verification."
+    },
+    {
+      "board_code": "GSEB",
+      "institution": "Gujarat Council of Educational Research and Training (GCERT)",
+      "document_title": "GCERT Official Portal",
+      "source_url": "https://gcert.gujarat.gov.in",
+      "academic_year": "2026-2027",
+      "grade_range": "1-8",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Gujarat state curriculum council portal; Gujarat primary Mathematics textbook (Ganit Gammat / Math-Magic) adapts NCERT Class 5 framework."
+    },
+    {
+      "board_code": "GSEB",
+      "institution": "Gujarat Secondary and Higher Secondary Education Board (GSEB)",
+      "document_title": "GSEB Official Portal",
+      "source_url": "https://www.gseb.org",
+      "academic_year": "2026-2027",
+      "grade_range": "9-12",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Official Gujarat state board portal. Full GSEB textbook PDFs not yet ingested locally."
+    },
+    {
+      "board_code": "MSBSHSE",
+      "institution": "Maharashtra State Bureau of Textbook Production and Curriculum Research (Balbharati)",
+      "document_title": "eBalbharati Textbook Portal",
+      "source_url": "https://ebalbharati.in",
+      "academic_year": "2026-2027",
+      "grade_range": "1-12",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Official Balbharati digital textbook portal. Individual chapter PDFs not yet ingested."
+    },
+    {
+      "board_code": "MSBSHSE",
+      "institution": "SCERT Maharashtra",
+      "document_title": "SCERT Maharashtra Official Portal",
+      "source_url": "https://www.maa.ac.in",
+      "academic_year": "2026-2027",
+      "grade_range": "1-12",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Official SCERT Maharashtra academic resource portal."
+    },
+    {
+      "board_code": "UPMSP",
+      "institution": "SCERT Uttar Pradesh",
+      "document_title": "SCERT UP Official Portal",
+      "source_url": "https://www.scert-up.in",
+      "academic_year": "2026-2027",
+      "grade_range": "1-8",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Official SCERT Uttar Pradesh portal for elementary curriculum."
+    },
+    {
+      "board_code": "UPMSP",
+      "institution": "Uttar Pradesh Madhyamik Shiksha Parishad (UPMSP)",
+      "document_title": "UPMSP Official Portal",
+      "source_url": "https://www.upmsp.edu.in",
+      "academic_year": "2026-2027",
+      "grade_range": "9-12",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Official UP Board syllabus and examination portal."
+    },
+    {
+      "board_code": "RBSE",
+      "institution": "Board of Secondary Education, Rajasthan (RBSE)",
+      "document_title": "RBSE Official Portal",
+      "source_url": "https://rajeduboard.rajasthan.gov.in",
+      "academic_year": "2026-2027",
+      "grade_range": "9-12",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Official Rajasthan Board portal. RSCERT Udaipur publishes state textbook frameworks via Rajasthan education portals; standalone URL not verified."
+    },
+    {
+      "board_code": "DBSE",
+      "institution": "Delhi Board of School Education (DBSE)",
+      "document_title": "DBSE Official Portal",
+      "source_url": "https://www.dbseboard.org",
+      "academic_year": "2026-2027",
+      "grade_range": "9-12",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Official DBSE portal for affiliated Delhi government schools. Note: CBSE schools in Delhi must use CBSE identity."
+    },
+    {
+      "board_code": "CISCE",
+      "institution": "Council for the Indian School Certificate Examinations (CISCE)",
+      "document_title": "CISCE Official Portal (ICSE & ISC Regulations and Syllabuses)",
+      "source_url": "https://www.cisce.org",
+      "academic_year": "2026-2027",
+      "grade_range": "9-12",
+      "subject_code": null,
+      "document_type": "portal",
+      "verification_status": "IN_PROGRESS",
+      "notes": "Official CISCE portal for ICSE (Class 10) and ISC (Class 12) syllabuses."
+    }
+  ]
+}

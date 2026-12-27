@@ -1,0 +1,53 @@
+"""SQLAlchemy ORM models registered on Base.metadata."""
+
+from app.models.assessment import Assessment
+from app.models.assessment_question import AssessmentQuestion
+from app.models.classroom import Classroom
+from app.models.curriculum import (
+    Board,
+    BoardSubject,
+    Chapter,
+    CurriculumImportLog,
+    CurriculumExtractionItem,
+    CurriculumVersion,
+    Grade,
+    LearningOutcome,
+    LearningOutcomeSkill,
+    OfficialSource,
+    QuestionTemplate,
+    Skill,
+    Stream,
+    Subject,
+    Topic,
+    VerifiedContent,
+)
+from app.models.generation import GenerationRun, QuestionHistory, QuestionSource
+from app.models.student import Student
+from app.models.worksheet_issuance import WorksheetIssuance
+
+__all__ = [
+    "Assessment",
+    "AssessmentQuestion",
+    "Board",
+    "BoardSubject",
+    "Chapter",
+    "Classroom",
+    "CurriculumImportLog",
+    "CurriculumExtractionItem",
+    "CurriculumVersion",
+    "GenerationRun",
+    "Grade",
+    "LearningOutcome",
+    "LearningOutcomeSkill",
+    "OfficialSource",
+    "QuestionHistory",
+    "QuestionSource",
+    "QuestionTemplate",
+    "Skill",
+    "Stream",
+    "Student",
+    "Subject",
+    "Topic",
+    "VerifiedContent",
+    "WorksheetIssuance",
+]
