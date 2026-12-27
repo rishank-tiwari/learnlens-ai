@@ -13,7 +13,7 @@ config = context.config
 settings = get_settings()
 
 # Override alembic.ini URL with environment-driven application setting.
-config.set_main_option("sqlalchemy.url", settings.database_url)
+config.set_main_option("sqlalchemy.url", settings.normalized_database_url.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

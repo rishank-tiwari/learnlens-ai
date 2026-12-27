@@ -30,7 +30,7 @@ class CurriculumImportRequest(BaseModel):
     source_format: str = Field(default="json", pattern="^(json|csv)$")
     pack_name: str | None = None
     pack: dict[str, Any] | None = None
-    csv_text: str | None = None
+    csv_text: str | None = Field(default=None, max_length=4_000_000)
 
 
 class VerifyEvidenceRequest(BaseModel):
@@ -50,7 +50,7 @@ class StatusUpdateRequest(BaseModel):
 
 class StageExtractionRequest(BaseModel):
     source_format: str = Field(pattern="^(json|csv)$")
-    content_text: str = Field(min_length=1)
+    content_text: str = Field(min_length=1, max_length=4_000_000)
     board_code: str = Field(min_length=2, max_length=32)
     grade_number: int = Field(ge=1, le=12)
     subject_code: str = Field(min_length=2, max_length=48)

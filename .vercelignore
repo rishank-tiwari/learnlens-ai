@@ -1,0 +1,49 @@
+# VCS and local tool state
+.git/
+.vercel/
+.vscode/
+.idea/
+
+# Local Python environments and caches
+.venv/
+backend/.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# Frontend local artifacts
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.tsbuildinfo
+
+# Local SQLite databases and journals (never deploy local DBs)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Secrets and local env files
+.env
+.env.local
+.env.*.local
+*.env
+!.env.example
+!*.env.example
+
+# Large local official curriculum PDFs, tests, uploads, logs
+backend/app/data/official_docs/
+backend/tests/
+uploads/
+generated_pdfs/
+*.log
+logs/

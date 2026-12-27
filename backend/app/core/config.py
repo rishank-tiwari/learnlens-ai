@@ -2,9 +2,20 @@
 
 from functools import lru_cache
 import json
+import os
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalize_database_url(url: str) -> str:
+    """Normalize PostgreSQL URLs to use psycopg v3 when no driver is specified."""
+    cleaned = url.strip()
+    if cleaned.startswith("postgres://"):
+        return "postgresql+psycopg://" + cleaned[len("postgres://") :]
+    if cleaned.startswith("postgresql://"):
+        return "postgresql+psycopg://" + cleaned[len("postgresql://") :]
+    return cleaned
 
 
 class Settings(BaseSettings):
@@ -29,11 +40,12 @@ class Settings(BaseSettings):
     log_level: str = Field(default="INFO")
 
     # Local development defaults to SQLite.
-    # Switch DATABASE_URL to PostgreSQL (e.g. postgresql+psycopg://...) when ready.
+    # Set DATABASE_URL to PostgreSQL (postgres://, postgresql://, or postgresql+psycopg://) in production.
     database_url: str = Field(default="sqlite:///./learnlens.db")
     db_echo: bool = Field(default=False)
     db_pool_size: int = Field(default=5, ge=1)
     db_max_overflow: int = Field(default=10, ge=0)
+    db_use_null_pool: bool = Field(default=False)
 
     # Local Question Generation Engine settings (offline-capable, no external API keys).
     generator_version: str = Field(default="universal-engine-v1.0.0")
@@ -43,21 +55,55 @@ class Settings(BaseSettings):
     admin_api_key: str | None = Field(default=None)
 
     @property
+    def normalized_database_url(self) -> str:
+        """Return DATABASE_URL normalized for the installed SQLAlchemy drivers."""
+        return normalize_database_url(self.database_url)
+
+    @property
     def is_sqlite(self) -> bool:
         """Return True when the configured database uses SQLite."""
-        return self.database_url.strip().lower().startswith("sqlite")
+        return self.normalized_database_url.lower().startswith("sqlite")
+
+    @property
+    def is_postgres(self) -> bool:
+        """Return True when the configured database uses PostgreSQL."""
+        lower = self.normalized_database_url.lower()
+        return lower.startswith("postgresql") or lower.startswith("postgres")
+
+    @property
+    def is_development(self) -> bool:
+        """Return True for local development/test environments."""
+        return self.environment.strip().lower() in {"development", "dev", "local", "test"}
+
+    @property
+    def is_vercel(self) -> bool:
+        """Return True when running inside Vercel Functions."""
+        return os.environ.get("VERCEL") == "1"
 
     @property
     def cors_origins_list(self) -> list[str]:
-        """Parse CORS_ORIGINS from a comma-separated string or JSON array."""
+        """Parse CORS_ORIGINS from a comma-separated string or JSON array.
+
+        Wildcard origins ('*') are stripped outside local development/test to
+        prevent unsafe credentialed cross-origin requests in production.
+        """
         raw = self.cors_origins.strip()
         if not raw:
             return []
+        items: list[str]
         if raw.startswith("["):
             parsed = json.loads(raw)
-            if isinstance(parsed, list):
-                return [str(origin).strip() for origin in parsed if str(origin).strip()]
-        return [origin.strip() for origin in raw.split(",") if origin.strip()]
+            items = (
+                [str(origin).strip() for origin in parsed if str(origin).strip()]
+                if isinstance(parsed, list)
+                else []
+            )
+        else:
+            items = [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+        if not self.is_development:
+            items = [origin for origin in items if origin != "*"]
+        return items
 
 
 @lru_cache

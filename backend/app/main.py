@@ -86,6 +86,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    if not app_settings.is_development and "*" in app_settings.cors_origins:
+        logger.warning(
+            "Wildcard '*' removed from CORS_ORIGINS in non-development environment (%s).",
+            app_settings.environment,
+        )
+
     if app_settings.cors_origins_list:
         application.add_middleware(
             CORSMiddleware,
@@ -94,6 +100,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["*"],
         )
+
+    @application.middleware("http")
+    async def add_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
 
     application.include_router(api_router, prefix=app_settings.api_v1_prefix)
 

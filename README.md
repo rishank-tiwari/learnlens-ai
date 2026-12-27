@@ -265,6 +265,54 @@ Screenshots are not included in this repository yet. Add captures here after run
 
 ---
 
+## Vercel Production Deployment
+
+LearnLens AI is configured for single-project **Vercel Services** *(Beta on all plans)* via the root [`vercel.json`](vercel.json):
+- **`frontend` service (`frontend/`):** React 18 + Vite SPA with catch-all fallback to `/index.html`.
+- **`backend` service (`backend/`):** FastAPI Python serverless function (`app.main:app`) on Fluid Compute, handling `/api/*` on the same origin.
+
+> **Important:** Local SQLite (`learnlens.db`) is for local development only and **will not persist on Vercel**. Configure a managed PostgreSQL database (such as Neon or Prisma Postgres via the Vercel Marketplace) for production.
+
+### Required Environment Variables (Names Only)
+
+Configure these in **Vercel Project Settings -> Environment Variables**:
+- `ENVIRONMENT` — set to `production`
+- `DATABASE_URL` — managed PostgreSQL connection string (`postgres://`, `postgresql://`, or `postgresql+psycopg://`; automatically normalized to `postgresql+psycopg://`)
+- `ADMIN_API_KEY` — strong random server-only secret protecting `/api/v1/admin/*` (**never** prefix with `VITE_`)
+- `CORS_ORIGINS` — exact deployed frontend origin(s), comma-separated (wildcard `*` is automatically stripped outside development/test)
+- `VITE_API_BASE_URL` — leave empty for same-origin Vercel Services deploys, or set an explicit backend origin for split-host deployments
+- `DB_USE_NULL_POOL` *(optional)* — set `true` if using an external transaction pooler or strict connection limits
+
+### Deployment Steps
+
+```powershell
+# 1. Authenticate Vercel CLI (one-time)
+vercel login
+
+# 2. Link or create project at the repo root (do not overwrite an unrelated project)
+vercel link
+
+# 3. Provision managed PostgreSQL via Vercel Marketplace (e.g. Neon) and confirm DATABASE_URL
+vercel install neon
+
+# 4. Run Alembic migrations against the production PostgreSQL database
+cd backend
+$env:DATABASE_URL="postgresql+psycopg://USER:PASSWORD@HOST:5432/DB?sslmode=require"
+.\.venv\Scripts\alembic.exe upgrade head
+cd ..
+
+# 5. Add production environment variables (ENVIRONMENT, ADMIN_API_KEY, CORS_ORIGINS, VITE_API_BASE_URL)
+#    then deploy:
+vercel --prod
+```
+
+### Deployment Limitations & Security Notes
+- **Multi-user authentication prerequisite:** `/api/v1/admin/curriculum/*` requires `ADMIN_API_KEY` and fails closed (`503`) in production if unset, while teacher-facing class/student/assessment endpoints currently have no user login/RBAC. Do not store real sensitive student records on a publicly shared production URL until teacher authentication is added.
+- **Unicode PDF fonts on Linux:** Local Windows machines use `Nirmala.ttc` for Devanagari/Gujarati PDFs. On Vercel Linux serverless instances, `worksheet_service.py` checks for `NotoSansDevanagari-Regular.ttf` / `DejaVuSans.ttf` and falls back to `Helvetica` (Latin only) when absent; bundle an open-source Indic TTF font if Hindi/Gujarati PDF export is required in production.
+- **Request/response body limit:** Vercel Functions cap payloads at 4.5 MB. Admin curriculum text imports validate up to 4 MB.
+
+---
+
 ## Contributing
 
 1. Fork the repository and create a feature branch.
