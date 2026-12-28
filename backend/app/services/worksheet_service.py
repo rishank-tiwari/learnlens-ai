@@ -12,8 +12,6 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as pdf_canvas
 from reportlab.platypus import (
     Image as RLImage,
@@ -40,43 +38,20 @@ from app.schemas.question import WorksheetIssuanceResponse
 from app.services.assessment_service import get_assessment_or_raise
 from app.services.classroom_service import assert_classroom_access
 from app.services.question_service import list_questions
-
-_REGISTERED_FONT_REGULAR: str | None = None
-_REGISTERED_FONT_BOLD: str | None = None
-
+from app.services.unicode_pdf import (
+    FONT_SANS,
+    FONT_SANS_BOLD,
+    format_multilingual_xml,
+    get_font_status,
+    is_shaping_available,
+    make_paragraph,
+    make_rich_paragraph,
+    register_learnlens_fonts,
+)
 
 def _ensure_unicode_font() -> tuple[str, str]:
-    """Register a Devanagari/Unicode TrueType font when installed; fallback to Helvetica."""
-    global _REGISTERED_FONT_REGULAR, _REGISTERED_FONT_BOLD
-    if _REGISTERED_FONT_REGULAR and _REGISTERED_FONT_BOLD:
-        return _REGISTERED_FONT_REGULAR, _REGISTERED_FONT_BOLD
-
-    candidates = [
-        (Path(r"C:\Windows\Fonts\Nirmala.ttc"), 0, 1),
-        (Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"), None, None),
-        (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), None, None),
-    ]
-    for path, reg_idx, bold_idx in candidates:
-        if not path.exists():
-            continue
-        try:
-            reg_name = "LearnLensUnicode"
-            bold_name = "LearnLensUnicode-Bold"
-            if reg_idx is not None:
-                pdfmetrics.registerFont(TTFont(reg_name, str(path), subfontIndex=reg_idx))
-                pdfmetrics.registerFont(TTFont(bold_name, str(path), subfontIndex=bold_idx or reg_idx))
-            else:
-                pdfmetrics.registerFont(TTFont(reg_name, str(path)))
-                bold_name = reg_name
-            _REGISTERED_FONT_REGULAR = reg_name
-            _REGISTERED_FONT_BOLD = bold_name
-            return reg_name, bold_name
-        except Exception:
-            continue
-
-    _REGISTERED_FONT_REGULAR = "Helvetica"
-    _REGISTERED_FONT_BOLD = "Helvetica-Bold"
-    return _REGISTERED_FONT_REGULAR, _REGISTERED_FONT_BOLD
+    """Register bundled Noto Unicode fonts (Sans, Devanagari, Gujarati, Math) with HarfBuzz shaping."""
+    return register_learnlens_fonts()
 
 
 def _safe_text(value: str | None) -> str:
@@ -129,7 +104,8 @@ class _NumberedCanvas(pdf_canvas.Canvas):
         total_pages = len(self._saved_page_states)
         for state in self._saved_page_states:
             self.__dict__.update(state)
-            self.setFont("Helvetica", 8)
+            footer_font, _ = register_learnlens_fonts()
+            self.setFont(footer_font, 8)
             self.setFillColor(colors.HexColor("#555555"))
             self.drawString(16 * mm, 10 * mm, "LearnLens AI • Printed Worksheet")
             self.drawRightString(
@@ -285,18 +261,19 @@ def _get_or_create_issuance(
 
 def _build_pdf_styles() -> dict[str, ParagraphStyle]:
     reg_font, bold_font = _ensure_unicode_font()
+    shaping_flag = 1 if is_shaping_available() else 0
     base = getSampleStyleSheet()
     return {
-        "brand": ParagraphStyle("brand", parent=base["Normal"], fontName=bold_font, fontSize=8, textColor=colors.HexColor("#333333")),
-        "title": ParagraphStyle("title", parent=base["Heading1"], fontName=bold_font, fontSize=15, leading=19, textColor=colors.black, spaceAfter=2),
-        "subtitle": ParagraphStyle("subtitle", parent=base["Normal"], fontName=reg_font, fontSize=9, leading=12, textColor=colors.HexColor("#333333")),
-        "qr_caption": ParagraphStyle("qr_caption", parent=base["Normal"], fontName="Helvetica", fontSize=6.5, alignment=1, textColor=colors.HexColor("#444444")),
-        "meta": ParagraphStyle("meta", parent=base["Normal"], fontName=reg_font, fontSize=9.5, leading=12, textColor=colors.black),
-        "instructions": ParagraphStyle("instructions", parent=base["Normal"], fontName=reg_font, fontSize=9, leading=12, textColor=colors.HexColor("#222222")),
-        "question": ParagraphStyle("question", parent=base["Normal"], fontName=reg_font, fontSize=10, leading=14, textColor=colors.black),
-        "bubble": ParagraphStyle("bubble", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=11, alignment=1, textColor=colors.black),
-        "option": ParagraphStyle("option", parent=base["Normal"], fontName=reg_font, fontSize=9.5, leading=13, textColor=colors.black),
-        "small": ParagraphStyle("small", parent=base["Normal"], fontName=reg_font, fontSize=8, leading=11, textColor=colors.HexColor("#222222")),
+        "brand": ParagraphStyle("brand", parent=base["Normal"], fontName=bold_font, fontSize=8, leading=11.5, textColor=colors.HexColor("#333333"), shaping=shaping_flag),
+        "title": ParagraphStyle("title", parent=base["Heading1"], fontName=bold_font, fontSize=15, leading=22, textColor=colors.black, spaceAfter=2, shaping=shaping_flag),
+        "subtitle": ParagraphStyle("subtitle", parent=base["Normal"], fontName=reg_font, fontSize=9, leading=13.5, textColor=colors.HexColor("#333333"), shaping=shaping_flag),
+        "qr_caption": ParagraphStyle("qr_caption", parent=base["Normal"], fontName=reg_font, fontSize=6.5, leading=8.5, alignment=1, textColor=colors.HexColor("#444444"), shaping=0),
+        "meta": ParagraphStyle("meta", parent=base["Normal"], fontName=reg_font, fontSize=9.5, leading=14, textColor=colors.black, shaping=shaping_flag),
+        "instructions": ParagraphStyle("instructions", parent=base["Normal"], fontName=reg_font, fontSize=9, leading=13.5, textColor=colors.HexColor("#222222"), shaping=shaping_flag),
+        "question": ParagraphStyle("question", parent=base["Normal"], fontName=reg_font, fontSize=10, leading=15.5, textColor=colors.black, shaping=shaping_flag),
+        "bubble": ParagraphStyle("bubble", parent=base["Normal"], fontName=bold_font, fontSize=11, leading=13, alignment=1, textColor=colors.black, shaping=0),
+        "option": ParagraphStyle("option", parent=base["Normal"], fontName=reg_font, fontSize=9.5, leading=14, textColor=colors.black, shaping=shaping_flag),
+        "small": ParagraphStyle("small", parent=base["Normal"], fontName=reg_font, fontSize=8, leading=12, textColor=colors.HexColor("#222222"), shaping=shaping_flag),
     }
 
 
@@ -315,13 +292,13 @@ def _append_student_sheet_story(
     header_left = [
         Paragraph("LEARNLENS AI  |  STUDENT WORKSHEET", styles["brand"]),
         Spacer(1, 1.5 * mm),
-        Paragraph(_safe_text(assessment.title), styles["title"]),
-        Paragraph(
-            f"{_safe_text(assessment.classroom.display_name)} ({_safe_text(assessment.classroom.academic_year)}) &bull; "
-            f"{_safe_text(assessment.subject)} &bull; {len(questions)} Questions",
+        make_paragraph(assessment.title, styles["title"], bold=True),
+        make_paragraph(
+            f"{assessment.classroom.display_name} ({assessment.classroom.academic_year}) • "
+            f"{assessment.subject} • {len(questions)} Questions",
             styles["subtitle"],
         ),
-        Paragraph(_safe_text(curriculum_label), styles["small"]),
+        make_paragraph(curriculum_label, styles["small"]),
     ]
     qr_cell = [qr_img, Paragraph(f"Sheet Ref: {_safe_text(short_ref)}", styles["qr_caption"])]
 
@@ -345,8 +322,8 @@ def _append_student_sheet_story(
     info_table = Table(
         [
             [
-                Paragraph(f"Student Name: {_safe_text(student.name)}", styles["meta"]),
-                Paragraph(f"Roll Number: {_safe_text(student.roll_number)}", styles["meta"]),
+                make_paragraph(f"Student Name: {student.name}", styles["meta"]),
+                make_paragraph(f"Roll Number: {student.roll_number}", styles["meta"]),
             ]
         ],
         colWidths=[usable_width * 0.65, usable_width * 0.35],
@@ -370,12 +347,12 @@ def _append_student_sheet_story(
         or "Fill in ONE circle completely for each multiple-choice question using a dark pencil or pen. Write clearly on the lines for short/numeric questions."
     )
     story.append(Spacer(1, 3 * mm))
-    story.append(Paragraph(f"Instructions: {_safe_text(instructions_text)}", styles["instructions"]))
+    story.append(make_paragraph(f"Instructions: {instructions_text}", styles["instructions"]))
     story.append(Spacer(1, 4 * mm))
 
     for q in questions:
         block = [
-            Paragraph(f"{q.question_order}. {_safe_text(q.question_text)}", styles["question"]),
+            make_paragraph(f"{q.question_order}. {q.question_text}", styles["question"]),
             Spacer(1, 1.5 * mm),
         ]
         if q.options:
@@ -383,7 +360,7 @@ def _append_student_sheet_story(
             opt_rows = [
                 [
                     Paragraph("O", styles["bubble"]),
-                    Paragraph(f"{opt_key}. {_safe_text(str(q.options.get(opt_key, '')))}", styles["option"]),
+                    make_paragraph(f"{opt_key}. {str(q.options.get(opt_key, ''))}", styles["option"]),
                 ]
                 for opt_key in opt_keys
             ]
@@ -491,15 +468,15 @@ def render_answer_key_pdf(db: Session, assessment_id: str, *, current_user: User
     story: list = [
         Paragraph("LEARNLENS AI  |  TEACHER ANSWER KEY (CONFIDENTIAL)", styles["brand"]),
         Spacer(1, 2 * mm),
-        Paragraph(_safe_text(assessment.title), styles["title"]),
-        Paragraph(
-            f"{_safe_text(assessment.classroom.display_name)} ({_safe_text(assessment.classroom.academic_year)}) &bull; "
-            f"{_safe_text(assessment.subject)} &bull; "
-            f"Difficulty: {_safe_text(assessment.difficulty.replace('_', ' ').title())} &bull; "
+        make_paragraph(assessment.title, styles["title"], bold=True),
+        make_paragraph(
+            f"{assessment.classroom.display_name} ({assessment.classroom.academic_year}) • "
+            f"{assessment.subject} • "
+            f"Difficulty: {assessment.difficulty.replace('_', ' ').title()} • "
             f"{len(questions)} Questions",
             styles["subtitle"],
         ),
-        Paragraph(_safe_text(curriculum_label), styles["small"]),
+        make_paragraph(curriculum_label, styles["small"]),
         Spacer(1, 5 * mm),
     ]
 
@@ -517,24 +494,23 @@ def render_answer_key_pdf(db: Session, assessment_id: str, *, current_user: User
             if q.options
             else str((q.answer_data or {}).get("expected_answer", q.correct_option))
         )
-        misc_lines = [
-            f"{k}: {_safe_text(v)}"
-            for k, v in (q.misconception_mappings or {}).items()
-            if k != q.correct_option and str(v).strip()
-        ]
-        detail_html = f"Explanation: {_safe_text(q.explanation)}"
-        if misc_lines:
-            detail_html += "<br/>" + "<br/>".join(misc_lines)
+        detail_lines = [f"Explanation: {q.explanation or ''}"]
+        for k, v in (q.misconception_mappings or {}).items():
+            if k != q.correct_option and str(v).strip():
+                detail_lines.append(f"{k}: {v}")
 
         table_data.append(
             [
                 Paragraph(str(q.question_order), styles["small"]),
-                Paragraph(_safe_text(ans_display), styles["brand"]),
-                Paragraph(
-                    f"{_safe_text(q.skill)}<br/>{_safe_text((q.question_type or 'mcq_single').replace('_', ' '))} • {_safe_text(q.difficulty.replace('_', ' '))}",
+                make_paragraph(str(ans_display), styles["brand"], bold=True),
+                make_rich_paragraph(
+                    [
+                        q.skill or "",
+                        f"{(q.question_type or 'mcq_single').replace('_', ' ')} • {q.difficulty.replace('_', ' ')}",
+                    ],
                     styles["small"],
                 ),
-                Paragraph(detail_html, styles["small"]),
+                make_rich_paragraph(detail_lines, styles["small"]),
             ]
         )
 

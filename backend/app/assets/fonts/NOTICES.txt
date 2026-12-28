@@ -1,0 +1,48 @@
+LearnLens AI — Bundled Open-Source Font Notices
+=============================================
+
+All font files in this directory are distributed under the SIL Open Font
+License, Version 1.1 (see OFL.txt in this directory).
+
+Source Repository:
+  https://github.com/notofonts/noto-fonts (hinted static TrueType builds)
+
+Files & SHA-256 Checksums:
+  NotoSans-Regular.ttf
+    URL:    https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-Regular.ttf
+    SHA256: B85C38ECEA8A7CFB39C24E395A4007474FA5A4FC864F6EE33309EB4948D232D5
+    Use:    English/Latin, digits, punctuation, currency (₹), basic math
+
+  NotoSans-Bold.ttf
+    URL:    https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-Bold.ttf
+    SHA256: C976E4B1B99EDC88775377FCC21692CA4BFA46B6D6CA6522BFDA505B28FF9D6A
+    Use:    Bold English/Latin, headings, labels
+
+  NotoSansDevanagari-Regular.ttf
+    URL:    https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSansDevanagari/NotoSansDevanagari-Regular.ttf
+    SHA256: 385E78E6359A9D88A0F243D53B1209D7548361BA2194E2B9EC779BCAA7E8949D
+    Use:    Hindi / Devanagari (OpenType HarfBuzz shaped via uharfbuzz)
+
+  NotoSansDevanagari-Bold.ttf
+    URL:    https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSansDevanagari/NotoSansDevanagari-Bold.ttf
+    SHA256: 19CC835A064C4AF63E3C20FEB54F5BF51DC25FFA52C0F493A23904572AF8B26E
+    Use:    Bold Hindi / Devanagari (OpenType HarfBuzz shaped via uharfbuzz)
+
+  NotoSansGujarati-Regular.ttf
+    URL:    https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSansGujarati/NotoSansGujarati-Regular.ttf
+    SHA256: 8D5C22D7B729EF2839E6D1FE2CDE77B2D083907BE3659BCA63676BAA76E01FD6
+    Use:    Gujarati (OpenType HarfBuzz shaped via uharfbuzz)
+
+  NotoSansGujarati-Bold.ttf
+    URL:    https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSansGujarati/NotoSansGujarati-Bold.ttf
+    SHA256: DFA02697ACD99735FAB0082A0387FF7C2C9288227E80C0D277479CF29DD4CB4E
+    Use:    Bold Gujarati (OpenType HarfBuzz shaped via uharfbuzz)
+
+  NotoSansMath-Regular.ttf
+    URL:    https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSansMath/NotoSansMath-Regular.ttf
+    SHA256: 80B61FD613D3519197E64FFF6F7E71FDC7F3E6526440EA4115B554EF7FD59AF7
+    Use:    Advanced math symbols (≤ ≥ ≠ ≈ √ ∞ ∑ Δ ∫ ∠ ⊥ ∥ ≡ ∈ ∪ ∩ etc.)
+
+License:
+  Copyright The Noto Project Authors (https://github.com/notofonts)
+  SIL Open Font License, Version 1.1 (OFL-1.1) — http://scripts.sil.org/OFL
