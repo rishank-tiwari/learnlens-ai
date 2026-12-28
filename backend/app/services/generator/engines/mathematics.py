@@ -5,6 +5,7 @@ from __future__ import annotations
 from fractions import Fraction
 import math
 import random
+import re
 from typing import Any
 
 import sympy as sp
@@ -72,7 +73,7 @@ class MathematicsEngine(QuestionGenerator):
             return "decimals"
         if any(k in s for k in ("percent", "profit", "loss", "interest")):
             return "percentages"
-        if any(k in s for k in ("ratio", "proportion")):
+        if re.search(r"\bratio\b|\bproportion\b", s):
             return "ratio"
         if any(k in s for k in ("calcul", "deriv", "differentiat")):
             return "calculus" if grade >= 11 else "linear_eq"
@@ -131,6 +132,13 @@ class MathematicsEngine(QuestionGenerator):
                 (wrong_op, "Applied the opposite arithmetic operation."),
                 (ans + Fraction(1, max(d1, d2)), "Made a counting slip after finding the common denominator."),
                 (max(Fraction(1, 12), ans - Fraction(1, max(d1, d2))), "Off by one unit part in the numerator."),
+                (ans + Fraction(1, min(d1, d2)), "Added one extra unit fraction during simplification."),
+                (Fraction(max(1, n1 + n2), max(d1, d2)), "Used only the larger denominator instead of the LCM."),
+                (ans + Fraction(1, lcm_d) if (lcm_d := math.lcm(d1, d2)) > 0 else ans + Fraction(1, 2), "Off by one equivalent fraction step."),
+                (ans + Fraction(1, 4), "Rounding or simplification slip."),
+                (ans + Fraction(1, 2), "Added an extra half while combining fractions."),
+                (ans + Fraction(1, 3), "Estimated the fraction sum incorrectly."),
+                (Fraction(max(1, n1 + n2), d1 + d2 + 1), "Miscomputed the denominator when combining."),
             ])
             lcm_d = math.lcm(d1, d2)
             return {
@@ -158,6 +166,7 @@ class MathematicsEngine(QuestionGenerator):
                 (f"{float(ans * 10):.{places}f}", "Misaligned the decimal point by one place."),
                 (f"{float(abs(ans - Fraction(1, div))):.{places}f}", "Subtracted or carried incorrectly in the last decimal place."),
                 (f"{float(ans + Fraction(10, div)):.{places}f}", "Missed regrouping across the decimal point."),
+                (f"{float(ans + Fraction(2, div)):.{places}f}", "Small calculation slip in the final decimal place."),
             ]
             return {
                 "prompt": f"Calculate: {float(a):.{places}f} {op} {float(b):.{places}f}",
@@ -208,6 +217,9 @@ class MathematicsEngine(QuestionGenerator):
                     (mult, "Found one ratio unit but forgot to multiply."),
                     (total // 2, "Split equally instead of using the ratio."),
                     (ans + mult, "Added an extra ratio unit."),
+                    (total, "Reported the whole amount instead of one share."),
+                    (ans + 1, "Arithmetic slip while multiplying the ratio unit."),
+                    (max(1, ans - 1), "Off-by-one slip in the final share."),
                 ]),
                 "explanation": f"Total parts = {r1 + r2}, each part = {mult}. The {label} share is {ans}.",
                 "math_expr": f"({r1 if ask_first else r2})*({total}/({r1}+{r2}))",
@@ -308,6 +320,9 @@ class MathematicsEngine(QuestionGenerator):
                         (perim, "Calculated perimeter instead of area."),
                         (length + width, "Added length and width instead of multiplying."),
                         (ans + width, "Multiplication slip."),
+                        (ans + length, "Added one extra row while computing area."),
+                        (max(1, ans - width), "Missed one row while computing area."),
+                        (ans + 2, "Small calculation slip."),
                     ]),
                     "explanation": f"Area = {length} × {width} = {ans} m².",
                     "math_expr": f"{length}*{width}",
@@ -323,6 +338,9 @@ class MathematicsEngine(QuestionGenerator):
                     (length + width, "Added only two sides instead of four."),
                     (length * width, "Calculated area instead of perimeter."),
                     (2 * length + width, "Missed one breadth side."),
+                    (length + 2 * width, "Missed one length side."),
+                    (ans + 2, "Addition slip while summing sides."),
+                    (max(1, ans - 2), "Counting slip around the boundary."),
                 ]),
                 "explanation": f"Perimeter = 2 × ({length} + {width}) = {ans} cm.",
                 "math_expr": f"2*({length}+{width})",
@@ -385,6 +403,8 @@ class MathematicsEngine(QuestionGenerator):
                     (qty * (factor // 10), "Used a conversion factor off by one power of 10."),
                     (qty * (factor * 10), "Added an extra zero during unit conversion."),
                     (qty + factor, "Added the conversion factor instead of multiplying."),
+                    (ans + factor, "Multiplied by one extra unit."),
+                    (max(1, ans - factor), "Multiplied by one fewer unit."),
                 ]),
                 "explanation": f"1 {src_u} = {factor} {dst_u}, so {qty} {src_u} = {qty} × {factor} = {ans} {dst_u}.",
                 "math_expr": f"{qty}*{factor}",
@@ -425,6 +445,8 @@ class MathematicsEngine(QuestionGenerator):
                     (Fraction(total - fav, total), "Calculated the complement probability."),
                     (Fraction(1, total), "Used 1 instead of favourable outcomes."),
                     (Fraction(fav, total + 1), "Miscounted total outcomes."),
+                    (Fraction(fav + 1, total), "Added one extra favourable outcome."),
+                    (Fraction(max(1, fav - 1), total), "Missed one favourable outcome."),
                 ]),
                 "explanation": f"Total = {total}. P({col}) = {fav}/{total} = {_fmt_frac(ans)}.",
                 "math_expr": f"{fav}/{total}",
@@ -472,6 +494,8 @@ class MathematicsEngine(QuestionGenerator):
                         (a + b, "Added instead of multiplying."),
                         (ans + a, "Counted one extra group."),
                         (max(1, ans - b), "Missed one group."),
+                        (ans + 1, "Counting slip in the final product."),
+                        (max(1, ans - 1), "Off-by-one multiplication slip."),
                     ]),
                     "explanation": f"{a} × {b} = {ans}.",
                     "math_expr": f"{a}*{b}",
@@ -494,6 +518,9 @@ class MathematicsEngine(QuestionGenerator):
                     (other, "Confused LCM with HCF."),
                     (a * b if ask_lcm else max(1, a - b), "Ignored common prime factors." if ask_lcm else "Subtracted instead of factoring."),
                     (ans + 2, "Missed a prime factor."),
+                    (a + b, "Added the numbers instead of finding common factors/multiples."),
+                    (ans * 2, "Included an extra factor of 2."),
+                    (ans + 4, "Calculation slip during factorization."),
                 ]),
                 "explanation": f"By prime factorization, the {label} of {a} and {b} is {ans}.",
                 "false_claim": str(other if other != ans else ans + 1),

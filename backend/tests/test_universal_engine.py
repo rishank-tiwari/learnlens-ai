@@ -202,3 +202,42 @@ def test_all_five_difficulty_tiers_supported_by_math_engine() -> None:
         items, _ = orch.generate(cfg)
         assert len(items) == 2
         assert all(i.difficulty == diff for i in items)
+
+
+def test_cbse_c5_math_very_easy_10_questions_no_option_collision() -> None:
+    """Regression: CBSE Class 5 Math very_easy 10-question MCQs must always build 4 distinct options."""
+    import random
+    from app.services.generator.base import GenerationConfig
+    from app.services.generator.engines.mathematics import MathematicsEngine
+
+    eng = MathematicsEngine()
+    assert eng._pick_kind("Large Numbers & Operations", 5, random.Random(5)) != "ratio"
+
+    cases = [
+        ("Fractions", 1),
+        ("Fractions", 7),
+        ("Large Numbers & Operations", 5),
+        ("Area & Perimeter Basics", 2),
+        ("Factors & Multiples", 1),
+        ("Decimals & Fractions", 1),
+    ]
+    for topic, seed in cases:
+        cfg = GenerationConfig(
+            board_code="CBSE",
+            grade_number=5,
+            subject="Mathematics",
+            subject_code="MATH",
+            engine_key="mathematics",
+            difficulty="very_easy",
+            question_count=10,
+            question_types=["mcq_single"],
+            topic_name=topic,
+            skills=[topic],
+            seed=seed,
+        )
+        items = eng.generate(cfg, 10, random.Random(seed))
+        assert len(items) == 10, f"{topic} seed={seed} returned {len(items)}"
+        for item in items:
+            assert len(item.options) == 4
+            assert len({v.strip().lower() for v in item.options.values()}) == 4, item.options
+            assert item.correct_option in item.options
