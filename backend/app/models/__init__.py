@@ -25,6 +25,7 @@ from app.models.curriculum import (
 from app.models.generation import GenerationRun, QuestionHistory, QuestionSource
 from app.models.omr_scan import OmrScan
 from app.models.student import Student
+from app.models.teaching_plan import RecommendationState, TeachingPlan, TeachingPlanItem
 from app.models.user import LoginAttempt, User, UserSession
 from app.models.worksheet_issuance import WorksheetIssuance
 
@@ -51,7 +52,10 @@ __all__ = [
     "Stream",
     "LoginAttempt",
     "OmrScan",
+    "RecommendationState",
     "Student",
+    "TeachingPlan",
+    "TeachingPlanItem",
     "User",
     "UserSession",
     "Subject",
