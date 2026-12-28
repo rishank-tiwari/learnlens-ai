@@ -19,6 +19,7 @@ from app.models.assessment_question import AssessmentQuestion
 from app.models.curriculum import (
     Board,
     Chapter,
+    CurriculumVersion,
     Grade,
     Stream,
     Subject,
@@ -299,6 +300,8 @@ def generate_questions_for_assessment(
         item.provenance = {
             **(item.provenance or {}),
             "board_code": board_code,
+            "academic_year": config.academic_year,
+            "curriculum_version": alignment.get("chapter_curriculum_version") or (cv_row.version if (cv_row := (db.get(CurriculumVersion, assessment.curriculum_version_id) if assessment.curriculum_version_id else None)) else None),
             "grade_number": config.grade_number,
             "subject_code": config.subject_code,
             "chapter_name": config.chapter_name,

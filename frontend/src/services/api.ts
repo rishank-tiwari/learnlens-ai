@@ -820,6 +820,10 @@ export interface OfficialSourceRecord {
   verification_status: string;
   verified_by: string | null;
   verified_at: string | null;
+  publication_year?: string | null;
+  curriculum_version?: string | null;
+  language?: string | null;
+  last_checked_at?: string | null;
   notes: string | null;
 }
 
@@ -997,4 +1001,32 @@ export async function deleteOmrScanApi(scanId: string): Promise<void> {
   return apiRequest<void>(`/worksheets/scans/${encodeURIComponent(scanId)}`, {
     method: "DELETE",
   });
+}
+
+export interface BoardCoverageSummary {
+  board_id: string;
+  board_code: string;
+  board_name: string;
+  board_type: string;
+  total_chapters: number;
+  verified_chapters: number;
+  imported_chapters: number;
+  in_progress_chapters: number;
+  outdated_chapters: number;
+  not_available_chapters: number;
+  verified_pct: number;
+  verified_topics: number;
+  verified_learning_outcomes: number;
+  official_source_count: number;
+  verified_source_count: number;
+  missing_verified_sources: boolean;
+  curriculum_versions: Array<{
+    academic_year: string;
+    version: string;
+    verification_status: string;
+  }>;
+}
+
+export async function fetchBoardCoverageSummary(): Promise<BoardCoverageSummary[]> {
+  return apiRequest<BoardCoverageSummary[]>("/curriculum/board-summary");
 }

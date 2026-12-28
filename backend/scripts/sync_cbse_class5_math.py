@@ -136,8 +136,11 @@ def extract_verified_pilot_from_sqlite(sqlite_path: Path) -> dict[str, Any]:
                 JOIN boards b ON bs.board_id = b.id
                 JOIN grades g ON bs.grade_id = g.id
                 JOIN subjects s ON bs.subject_id = s.id
+                JOIN curriculum_versions cv ON bs.curriculum_version_id = cv.id
                 WHERE b.code = ? AND g.grade_number = ? AND s.code = ?
                   AND c.verification_status = 'VERIFIED'
+                  AND cv.version != 'Maths-Mela-0533'
+                  AND COALESCE(c.curriculum_version, '') != 'Maths-Mela-0533'
                 ORDER BY c.chapter_number
             """, (PILOT_BOARD_CODE, PILOT_GRADE_NUMBER, PILOT_SUBJECT_CODE)).fetchall()
         ]

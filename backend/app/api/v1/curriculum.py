@@ -95,14 +95,21 @@ def get_verification_breakdown(
     )
 
 
+@router.get("/board-summary")
+def get_board_summary(db: Session = Depends(get_db)) -> list[dict[str, object]]:
+    return curriculum_service.get_board_summary(db)
+
+
 @router.get("/coverage")
 def get_coverage(
     board_code: str | None = Query(default=None),
     grade_number: int | None = Query(default=None, ge=1, le=12),
+    academic_year: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> list[dict[str, object]]:
     return curriculum_service.get_coverage_report(
         db,
         board_code=board_code,
         grade_number=grade_number,
+        academic_year=academic_year or None,
     )

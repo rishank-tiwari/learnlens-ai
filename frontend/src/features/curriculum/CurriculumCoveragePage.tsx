@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, ExternalLink, ShieldCheck } from "lucide-react";
+import { ArrowLeft, BookOpen, ExternalLink, Layers, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   Card,
@@ -20,10 +20,12 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
+  fetchBoardCoverageSummary,
   fetchCurriculumBoards,
   fetchCurriculumCoverage,
   fetchOfficialSources,
   fetchVerificationBreakdown,
+  type BoardCoverageSummary,
   type OfficialSourceRecord,
 } from "@/services/api";
 import type { CoverageRow } from "@/types";
@@ -36,16 +38,21 @@ const STATUS_TONE: Record<string, "sage" | "butter" | "lavender" | "neutral"> = 
   NOT_AVAILABLE: "neutral",
 };
 
-type CoverageTab = "matrix" | "sources";
+type CoverageTab = "boards" | "matrix" | "sources";
 
 export function CurriculumCoveragePage() {
-  const [tab, setTab] = useState<CoverageTab>("matrix");
+  const [tab, setTab] = useState<CoverageTab>("boards");
   const [boardCode, setBoardCode] = useState<string>("CBSE");
   const [gradeFilter, setGradeFilter] = useState<string>("5");
 
   const boardsQuery = useQuery({
     queryKey: ["curriculum", "boards"],
     queryFn: fetchCurriculumBoards,
+  });
+
+  const summaryQuery = useQuery({
+    queryKey: ["curriculum", "board-summary"],
+    queryFn: fetchBoardCoverageSummary,
   });
 
   const coverageQuery = useQuery({
@@ -71,9 +78,71 @@ export function CurriculumCoveragePage() {
     queryFn: () => fetchOfficialSources(boardCode || undefined),
   });
 
+  const boardSummaryRows = summaryQuery.data ?? [];
   const rows = coverageQuery.data ?? [];
   const breakdown = breakdownQuery.data;
   const sources = sourcesQuery.data ?? [];
+
+  const boardSummaryColumns: Array<DataTableColumn<BoardCoverageSummary>> = [
+    {
+      key: "board",
+      header: "Board",
+      render: (r) => (
+        <div>
+          <p className="font-semibold text-ink">{r.board_code}</p>
+          <p className="text-[11px] text-ink-muted">{r.board_name}</p>
+        </div>
+      ),
+    },
+    {
+      key: "versions",
+      header: "Versions",
+      render: (r) => (
+        <div className="flex flex-wrap gap-1">
+          {r.curriculum_versions.map((v) => (
+            <StatusBadge
+              key={`${v.academic_year}-${v.version}`}
+              label={`${v.academic_year} (${v.version})`}
+              tone={STATUS_TONE[v.verification_status] ?? "neutral"}
+            />
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: "verified",
+      header: "Verified",
+      align: "center",
+      render: (r) => (
+        <span className="text-xs font-semibold tabular-nums text-sage-ink">
+          {r.verified_chapters}/{r.total_chapters} ({r.verified_pct.toFixed(1)}%)
+        </span>
+      ),
+    },
+    {
+      key: "imported",
+      header: "Imported",
+      align: "center",
+      render: (r) => <span className="text-xs tabular-nums text-ink-secondary">{r.imported_chapters} ch</span>,
+    },
+    {
+      key: "los",
+      header: "Verified LOs",
+      align: "center",
+      render: (r) => <span className="text-xs font-semibold tabular-nums text-ink">{r.verified_learning_outcomes}</span>,
+    },
+    {
+      key: "sources",
+      header: "Sources",
+      align: "right",
+      render: (r) =>
+        r.missing_verified_sources ? (
+          <StatusBadge label={`0 verified / ${r.official_source_count} portal`} tone="butter" />
+        ) : (
+          <StatusBadge label={`${r.verified_source_count} verified`} tone="sage" />
+        ),
+    },
+  ];
 
   const columns: Array<DataTableColumn<CoverageRow>> = [
     {
@@ -112,16 +181,6 @@ export function CurriculumCoveragePage() {
       render: (row) => <span className="tabular-nums text-xs font-semibold text-ink">{row.verified_learning_outcomes}</span>,
     },
     {
-      key: "types",
-      header: "Question types",
-      render: (row) => (
-        <span className="text-xs text-ink-secondary">
-          {row.supported_question_types.slice(0, 3).join(", ")}
-          {row.supported_question_types.length > 3 ? ` +${row.supported_question_types.length - 3}` : ""}
-        </span>
-      ),
-    },
-    {
       key: "status",
       header: "Coverage",
       align: "right",
@@ -138,7 +197,16 @@ export function CurriculumCoveragePage() {
       render: (row) => (
         <div>
           <p className="font-semibold text-ink">{row.document_title}</p>
-          <p className="text-[11px] text-ink-muted">{row.institution} • {row.board_code}</p>
+          <p className="text-[11px] text-ink-muted">
+            {row.institution} • {row.board_code}
+            {row.language ? ` • ${row.language}` : ""}
+            {row.publication_year ? ` • Pub ${row.publication_year}` : ""}
+          </p>
+          {row.sha256_checksum && (
+            <p className="mt-0.5 font-mono text-[10px] text-sage-ink">
+              SHA-256: {row.sha256_checksum.slice(0, 16)}…
+            </p>
+          )}
           {row.notes && <p className="mt-0.5 text-[11px] text-ink-secondary">{row.notes}</p>}
         </div>
       ),
@@ -150,7 +218,10 @@ export function CurriculumCoveragePage() {
         <span className="text-xs text-ink-secondary">
           Class {row.grade_range} • {row.academic_year}
           <br />
-          <span className="text-[11px] text-ink-muted">{row.document_type}</span>
+          <span className="text-[11px] text-ink-muted">
+            {row.document_type}
+            {row.curriculum_version ? ` • ${row.curriculum_version}` : ""}
+          </span>
         </span>
       ),
     },
@@ -183,7 +254,7 @@ export function CurriculumCoveragePage() {
     <div className="space-y-6">
       <PageHeader
         title="Curriculum Coverage & Verification"
-        description="Honest status tracking across Indian boards, Classes 1–12, subjects, and official source documents. Imported content is never represented as VERIFIED without authoritative evidence."
+        description="Honest board-wise, class-wise, and version-wise verification status across Indian education boards. Imported content is never represented as VERIFIED without authoritative source evidence."
         breadcrumbs={[
           { label: "Dashboard", to: "/" },
           { label: "Assessments", to: "/assessments" },
@@ -197,16 +268,16 @@ export function CurriculumCoveragePage() {
         }
       />
 
-      {/* Separate verified vs imported vs in-progress vs outdated breakdown */}
+      {/* Verified vs Imported vs In Progress vs Outdated cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="bg-sage-soft/55 border-sage-border">
           <CardContent className="p-4">
             <p className="text-xs font-medium text-sage-ink">Verified (with evidence)</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-ink">
-              {breakdown?.learning_outcomes.VERIFIED ?? 0} LOs
+              {breakdown?.chapters.VERIFIED ?? 0} ch
             </p>
             <p className="mt-0.5 text-[11px] text-ink-secondary">
-              {breakdown?.chapters.VERIFIED ?? 0} verified chapters
+              {breakdown?.topics.VERIFIED ?? 0} verified topics • {breakdown?.learning_outcomes.VERIFIED ?? 0} LO rows
             </p>
           </CardContent>
         </Card>
@@ -245,13 +316,14 @@ export function CurriculumCoveragePage() {
         </Card>
       </div>
 
-      {/* Filters + Tabs */}
+      {/* Tabs & Tables */}
       <Card>
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-3">
-            <div className="inline-flex gap-1 rounded-full border border-line bg-surface-subtle p-1">
+            <div className="inline-flex flex-wrap gap-1 rounded-full border border-line bg-surface-subtle p-1">
               {[
-                { id: "matrix" as const, label: "Coverage matrix", icon: BookOpen },
+                { id: "boards" as const, label: "All boards summary", icon: Layers },
+                { id: "matrix" as const, label: "Class & subject matrix", icon: BookOpen },
                 { id: "sources" as const, label: `Official sources (${sources.length})`, icon: ShieldCheck },
               ].map((t) => {
                 const Icon = t.icon;
@@ -273,37 +345,58 @@ export function CurriculumCoveragePage() {
               })}
             </div>
             <div>
-              <CardTitle>{tab === "matrix" ? "Board coverage matrix" : "Official source registry"}</CardTitle>
+              <CardTitle>
+                {tab === "boards"
+                  ? "Board-wise verification summary"
+                  : tab === "matrix"
+                    ? "Class & subject coverage matrix"
+                    : "Official source registry"}
+              </CardTitle>
               <CardDescription>
-                {tab === "matrix"
-                  ? "Filter by board and class to compare verified learning outcomes against imported outlines."
-                  : "Authoritative portals and locally ingested documents backing LearnLens AI."}
+                {tab === "boards"
+                  ? "Side-by-side verified percentages, textbook versions, and missing official documents across all 7 registered boards."
+                  : tab === "matrix"
+                    ? "Filter by board and class to inspect subject mappings and verified learning outcomes."
+                    : "Authoritative portals and hashed official textbook documents backing LearnLens AI."}
               </CardDescription>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <FormField id="cov-board" label="Board" className="w-40">
-              <Select id="cov-board" value={boardCode} onChange={(e) => setBoardCode(e.target.value)}>
-                {(boardsQuery.data ?? []).map((b) => (
-                  <option key={b.code} value={b.code}>{b.code}</option>
-                ))}
-              </Select>
-            </FormField>
-            {tab === "matrix" && (
-              <FormField id="cov-grade" label="Class" className="w-36">
-                <Select id="cov-grade" value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value)}>
-                  <option value="all">All Classes</option>
-                  {Array.from({ length: 12 }, (_, idx) => idx + 1).map((n) => (
-                    <option key={n} value={String(n)}>Class {n}</option>
+          {tab !== "boards" && (
+            <div className="flex flex-wrap gap-3">
+              <FormField id="cov-board" label="Board" className="w-40">
+                <Select id="cov-board" value={boardCode} onChange={(e) => setBoardCode(e.target.value)}>
+                  {(boardsQuery.data ?? []).map((b) => (
+                    <option key={b.code} value={b.code}>{b.code}</option>
                   ))}
                 </Select>
               </FormField>
-            )}
-          </div>
+              {tab === "matrix" && (
+                <FormField id="cov-grade" label="Class" className="w-36">
+                  <Select id="cov-grade" value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value)}>
+                    <option value="all">All Classes</option>
+                    {Array.from({ length: 12 }, (_, idx) => idx + 1).map((n) => (
+                      <option key={n} value={String(n)}>Class {n}</option>
+                    ))}
+                  </Select>
+                </FormField>
+              )}
+            </div>
+          )}
         </CardHeader>
         <CardContent>
-          {tab === "matrix" ? (
+          {tab === "boards" ? (
+            summaryQuery.isLoading ? (
+              <LoadingState label="Loading board summary..." />
+            ) : (
+              <DataTable
+                columns={boardSummaryColumns}
+                data={boardSummaryRows}
+                rowKey={(r) => r.board_id}
+                caption="Board-wise verification summary"
+              />
+            )
+          ) : tab === "matrix" ? (
             coverageQuery.isLoading ? (
               <LoadingState label="Loading curriculum coverage..." />
             ) : coverageQuery.isError ? (

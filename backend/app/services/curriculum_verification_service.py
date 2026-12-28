@@ -99,6 +99,10 @@ def list_official_sources(db: Session, board_code: str | None = None) -> list[di
                 "grade_range": r.grade_range,
                 "subject_code": r.subject_code,
                 "document_type": r.document_type,
+                "publication_year": r.publication_year,
+                "curriculum_version": r.curriculum_version,
+                "language": r.language,
+                "last_checked_at": r.last_checked_at.isoformat() if r.last_checked_at else None,
                 "local_file_path": r.local_file_path,
                 "sha256_checksum": r.sha256_checksum,
                 "verification_status": r.verification_status,
@@ -440,6 +444,11 @@ def validate_assessment_curriculum_alignment(
         "chapter_verification_status": chapter_obj.verification_status if chapter_obj else None,
         "chapter_source_document": chapter_obj.source_document if chapter_obj else None,
         "chapter_page_references": chapter_obj.page_references if chapter_obj else None,
+        "chapter_curriculum_version": (
+            chapter_obj.curriculum_version
+            if chapter_obj and chapter_obj.curriculum_version
+            else None
+        ),
         "topic_verification_status": topic_ref.verification_status if topic_ref else None,
         "topic_source_document": topic_ref.source_document if topic_ref else None,
         "topic_page_references": topic_ref.page_references if topic_ref else None,

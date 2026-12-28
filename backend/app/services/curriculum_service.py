@@ -156,14 +156,16 @@ def list_chapters_for_subject(
     chapters = list(
         db.scalars(
             select(Chapter)
+            .options(joinedload(Chapter.board_subject).joinedload(BoardSubject.curriculum_version))
             .where(Chapter.board_subject_id.in_(bs_ids))
             .order_by(Chapter.chapter_number.asc())
-        ).all()
+        ).unique().all()
     )
     out: list[dict[str, object]] = []
-    seen: set[tuple[int, str]] = set()
+    seen: set[tuple[int, str, str]] = set()
     for ch in chapters:
-        key = (ch.chapter_number, ch.name)
+        cv = ch.board_subject.curriculum_version
+        key = (ch.chapter_number, ch.name, cv.version)
         if key in seen:
             continue
         seen.add(key)
@@ -174,7 +176,13 @@ def list_chapters_for_subject(
                 "chapter_number": ch.chapter_number,
                 "name": ch.name,
                 "name_local": ch.name_local,
+                "academic_year": cv.academic_year,
+                "curriculum_version_id": cv.id,
+                "curriculum_version": ch.curriculum_version or cv.version,
                 "source_reference": ch.source_reference,
+                "source_document": ch.source_document,
+                "page_references": ch.page_references,
+                "official_source_id": ch.official_source_id,
                 "verification_status": ch.verification_status,
             }
         )
@@ -235,6 +243,7 @@ def get_coverage_report(
     *,
     board_code: str | None = None,
     grade_number: int | None = None,
+    academic_year: str | None = None,
 ) -> list[dict[str, object]]:
     stmt = select(BoardSubject).options(
         joinedload(BoardSubject.board),
@@ -247,6 +256,8 @@ def get_coverage_report(
         stmt = stmt.join(Board, BoardSubject.board_id == Board.id).where(Board.code == board_code.strip().upper())
     if grade_number is not None:
         stmt = stmt.join(Grade, BoardSubject.grade_id == Grade.id).where(Grade.grade_number == grade_number)
+    if academic_year:
+        stmt = stmt.join(CurriculumVersion, BoardSubject.curriculum_version_id == CurriculumVersion.id).where(CurriculumVersion.academic_year == academic_year)
 
     rows = list(db.scalars(stmt).unique().all())
     ch_counts = dict(
@@ -285,6 +296,7 @@ def get_coverage_report(
                 "board_code": bs.board.code,
                 "board_name": bs.board.name,
                 "academic_year": bs.curriculum_version.academic_year,
+                "curriculum_version": bs.curriculum_version.version,
                 "grade_number": bs.grade.grade_number,
                 "grade_name": bs.grade.name,
                 "stream_name": bs.stream.name if bs.stream else None,
@@ -326,3 +338,77 @@ def list_import_history(db: Session, limit: int = 50) -> list[dict[str, object]]
         }
         for l in logs
     ]
+
+
+def get_board_summary(db: Session) -> list[dict[str, object]]:
+    """Return honest board-wise verified vs imported vs pending coverage summary."""
+    from app.models.curriculum import OfficialSource
+
+    boards = list(db.scalars(select(Board).where(Board.is_active.is_(True)).order_by(Board.code.asc())).all())
+    ch_rows = db.execute(
+        select(BoardSubject.board_id, Chapter.verification_status, func.count(Chapter.id))
+        .join(Chapter, Chapter.board_subject_id == BoardSubject.id)
+        .group_by(BoardSubject.board_id, Chapter.verification_status)
+    ).all()
+    tp_ver = dict(
+        db.execute(
+            select(BoardSubject.board_id, func.count(Topic.id))
+            .join(Chapter, Chapter.board_subject_id == BoardSubject.id)
+            .join(Topic, Topic.chapter_id == Chapter.id)
+            .where(Topic.verification_status == "VERIFIED")
+            .group_by(BoardSubject.board_id)
+        ).all()
+    )
+    lo_ver = dict(
+        db.execute(
+            select(BoardSubject.board_id, func.count(LearningOutcome.id))
+            .join(Chapter, Chapter.board_subject_id == BoardSubject.id)
+            .join(Topic, Topic.chapter_id == Chapter.id)
+            .join(LearningOutcome, LearningOutcome.topic_id == Topic.id)
+            .where(LearningOutcome.verification_status == "VERIFIED")
+            .group_by(BoardSubject.board_id)
+        ).all()
+    )
+    src_tot = dict(db.execute(select(OfficialSource.board_id, func.count(OfficialSource.id)).group_by(OfficialSource.board_id)).all())
+    src_ver = dict(db.execute(select(OfficialSource.board_id, func.count(OfficialSource.id)).where(OfficialSource.verification_status == "VERIFIED").group_by(OfficialSource.board_id)).all())
+    versions_by_board: dict[str, list[dict[str, str]]] = {}
+    for cv in db.scalars(select(CurriculumVersion).order_by(CurriculumVersion.academic_year.desc(), CurriculumVersion.version.asc())).all():
+        versions_by_board.setdefault(cv.board_id, []).append(
+            {"academic_year": cv.academic_year, "version": cv.version, "verification_status": cv.verification_status}
+        )
+
+    ch_map: dict[str, dict[str, int]] = {}
+    for bid, st, cnt in ch_rows:
+        ch_map.setdefault(bid, {})[str(st)] = int(cnt)
+
+    out: list[dict[str, object]] = []
+    for b in boards:
+        counts = ch_map.get(b.id, {})
+        ver = counts.get("VERIFIED", 0)
+        imp = counts.get("IMPORTED", 0)
+        inp = counts.get("IN_PROGRESS", 0)
+        outd = counts.get("OUTDATED", 0)
+        na = counts.get("NOT_AVAILABLE", 0)
+        total = ver + imp + inp + outd + na
+        out.append(
+            {
+                "board_id": b.id,
+                "board_code": b.code,
+                "board_name": b.name,
+                "board_type": b.board_type,
+                "total_chapters": total,
+                "verified_chapters": ver,
+                "imported_chapters": imp,
+                "in_progress_chapters": inp,
+                "outdated_chapters": outd,
+                "not_available_chapters": na,
+                "verified_pct": round((ver / total) * 100.0, 1) if total > 0 else 0.0,
+                "verified_topics": int(tp_ver.get(b.id, 0)),
+                "verified_learning_outcomes": int(lo_ver.get(b.id, 0)),
+                "official_source_count": int(src_tot.get(b.id, 0)),
+                "verified_source_count": int(src_ver.get(b.id, 0)),
+                "missing_verified_sources": int(src_ver.get(b.id, 0)) == 0,
+                "curriculum_versions": versions_by_board.get(b.id, []),
+            }
+        )
+    return out

@@ -380,6 +380,10 @@ class OfficialSource(Base):
     document_type: Mapped[str] = mapped_column(
         String(48), nullable=False, default="portal"
     )  # syllabus | textbook | learning_outcomes | portal | curriculum_framework
+    publication_year: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    curriculum_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    language: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     local_file_path: Mapped[str | None] = mapped_column(String(400), nullable=True)
     sha256_checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)
     verification_status: Mapped[str] = mapped_column(
