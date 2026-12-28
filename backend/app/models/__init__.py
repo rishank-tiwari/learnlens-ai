@@ -1,5 +1,6 @@
 """SQLAlchemy ORM models registered on Base.metadata."""
 
+from app.models.analytics_indicator import AnalyticsIndicatorState
 from app.models.assessment import Assessment
 from app.models.assessment_question import AssessmentQuestion
 from app.models.classroom import Classroom
@@ -28,6 +29,7 @@ from app.models.user import LoginAttempt, User, UserSession
 from app.models.worksheet_issuance import WorksheetIssuance
 
 __all__ = [
+    "AnalyticsIndicatorState",
     "Assessment",
     "AssessmentQuestion",
     "Board",
