@@ -24,7 +24,7 @@ from app.schemas.question import (
     ValidationReport,
     WorksheetIssuanceResponse,
 )
-from app.services import assessment_service, question_service, worksheet_service
+from app.services import assessment_service, omr_service, question_service, worksheet_service
 
 router = APIRouter(prefix="/assessments", tags=["Assessments"])
 
@@ -322,6 +322,39 @@ def download_answer_key_pdf(
 ) -> Response:
     pdf_bytes, filename = worksheet_service.render_answer_key_pdf(
         db, assessment_id, current_user=current_user
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/{assessment_id}/omr-sheet/pdf")
+def download_class_omr_sheets_pdf(
+    assessment_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    pdf_bytes, filename = omr_service.render_omr_sheets_pdf(
+        db, assessment_id, current_user=current_user
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/{assessment_id}/omr-sheet/{student_id}/pdf")
+def download_student_omr_sheet_pdf(
+    assessment_id: str,
+    student_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    pdf_bytes, filename = omr_service.render_omr_sheets_pdf(
+        db, assessment_id, student_id=student_id, current_user=current_user
     )
     return Response(
         content=pdf_bytes,

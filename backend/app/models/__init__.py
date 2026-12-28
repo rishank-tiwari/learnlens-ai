@@ -22,6 +22,7 @@ from app.models.curriculum import (
     VerifiedContent,
 )
 from app.models.generation import GenerationRun, QuestionHistory, QuestionSource
+from app.models.omr_scan import OmrScan
 from app.models.student import Student
 from app.models.user import LoginAttempt, User, UserSession
 from app.models.worksheet_issuance import WorksheetIssuance
@@ -47,6 +48,7 @@ __all__ = [
     "Skill",
     "Stream",
     "LoginAttempt",
+    "OmrScan",
     "Student",
     "User",
     "UserSession",

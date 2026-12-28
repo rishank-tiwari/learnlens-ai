@@ -874,3 +874,127 @@ export async function verifyWorksheetQrApi(qrToken: string): Promise<QrVerificat
     `/worksheets/verify-qr/${encodeURIComponent(qrToken.trim())}`
   );
 }
+
+// --- OMR Answer Sheet PDFs & Scan / Evaluate APIs ---
+export function getClassOmrSheetsPdfUrl(assessmentId: string): string {
+  return `${API_V1_BASE}/assessments/${encodeURIComponent(assessmentId)}/omr-sheet/pdf`;
+}
+
+export function getStudentOmrSheetPdfUrl(assessmentId: string, studentId: string): string {
+  return `${API_V1_BASE}/assessments/${encodeURIComponent(assessmentId)}/omr-sheet/${encodeURIComponent(studentId)}/pdf`;
+}
+
+export function getScanReportPdfUrl(scanId: string): string {
+  return `${API_V1_BASE}/worksheets/scans/${encodeURIComponent(scanId)}/report/pdf`;
+}
+
+export interface OmrDetectionItem {
+  question_id: string;
+  question_order: number;
+  skill: string;
+  detected_option: string | null;
+  final_option: string | null;
+  status: "marked" | "blank" | "multiple_marked" | "low_confidence";
+  confidence: number;
+  needs_review: boolean;
+  bubble_scores: Record<string, number>;
+  marked_options: string[];
+  teacher_corrected: boolean;
+  corrected_at: string | null;
+}
+
+export interface OmrQuestionResult {
+  question_id: string;
+  question_order: number;
+  skill: string;
+  final_option: string | null;
+  correct_option: string;
+  outcome: "correct" | "incorrect" | "blank" | "needs_review";
+  marks_awarded: number;
+}
+
+export interface OmrEvaluationSummary {
+  eligible_mcq_count: number;
+  skipped_non_mcq_count: number;
+  correct_count: number;
+  incorrect_count: number;
+  blank_count: number;
+  review_pending_count: number;
+  total_marks: number;
+  max_marks: number;
+  percentage: number;
+  question_results: OmrQuestionResult[];
+}
+
+export interface OmrScanRecord {
+  id: string;
+  issuance_id: string;
+  qr_token_preview: string;
+  assessment_id: string;
+  assessment_title: string;
+  class_id: string;
+  class_name: string;
+  student_id: string;
+  student_name: string;
+  roll_number: string;
+  image_sha256: string;
+  status: "needs_review" | "ready_to_confirm" | "confirmed" | "failed";
+  alignment_status: string;
+  quality_metrics: {
+    format?: string;
+    original_width?: number;
+    original_height?: number;
+    brightness?: number;
+    contrast?: number;
+    blur_score?: number;
+    rotation_applied_deg?: number;
+    elapsed_ms?: number;
+    warnings?: string[];
+  };
+  detections: OmrDetectionItem[];
+  evaluation: OmrEvaluationSummary;
+  review_required_count: number;
+  confirmed_at: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function uploadOmrScanApi(file: File): Promise<OmrScanRecord> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  return apiRequest<OmrScanRecord>("/worksheets/scan-omr", {
+    method: "POST",
+    body: form,
+    timeoutMs: 45_000,
+  });
+}
+
+export async function fetchOmrScansApi(assessmentId?: string): Promise<OmrScanRecord[]> {
+  const qs = assessmentId ? `?assessment_id=${encodeURIComponent(assessmentId)}` : "";
+  return apiRequest<OmrScanRecord[]>(`/worksheets/scans${qs}`);
+}
+
+export async function applyOmrCorrectionsApi(
+  scanId: string,
+  corrections: Array<{ question_id: string; selected_option: "A" | "B" | "C" | "D" | null }>,
+  notes?: string
+): Promise<OmrScanRecord> {
+  return apiRequest<OmrScanRecord>(`/worksheets/scans/${encodeURIComponent(scanId)}/corrections`, {
+    method: "PATCH",
+    body: JSON.stringify({ corrections, notes: notes ?? null }),
+  });
+}
+
+export async function confirmOmrScanApi(scanId: string, notes?: string): Promise<OmrScanRecord> {
+  return apiRequest<OmrScanRecord>(`/worksheets/scans/${encodeURIComponent(scanId)}/confirm`, {
+    method: "POST",
+    body: JSON.stringify({ notes: notes ?? null }),
+  });
+}
+
+export async function deleteOmrScanApi(scanId: string): Promise<void> {
+  return apiRequest<void>(`/worksheets/scans/${encodeURIComponent(scanId)}`, {
+    method: "DELETE",
+  });
+}

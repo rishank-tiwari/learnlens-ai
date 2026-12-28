@@ -71,7 +71,7 @@ export async function apiRequest<T>(
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
   }
-  if (fetchOptions.body && !headers.has("Content-Type")) {
+  if (fetchOptions.body && !(fetchOptions.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   if (!SAFE_METHODS.has(method) && !headers.has("X-CSRF-Token")) {

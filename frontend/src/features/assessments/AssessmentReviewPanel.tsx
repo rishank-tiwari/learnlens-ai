@@ -44,7 +44,9 @@ import {
   fetchWorksheetsApi,
   generateQuestionsApi,
   getAnswerKeyPdfUrl,
+  getClassOmrSheetsPdfUrl,
   getClassWorksheetsPdfUrl,
+  getStudentOmrSheetPdfUrl,
   getStudentWorksheetPdfUrl,
   issueWorksheetsApi,
   regenerateQuestionApi,
@@ -373,15 +375,26 @@ export function AssessmentReviewPanel({
       header: "PDF",
       align: "right",
       render: (row) => (
-        <a
-          href={getStudentWorksheetPdfUrl(assessment.id, row.studentId)}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-sage-subtle"
-        >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Download</span>
-        </a>
+        <div className="inline-flex items-center gap-1.5 justify-end">
+          <a
+            href={getStudentWorksheetPdfUrl(assessment.id, row.studentId)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-xl border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-sage-subtle"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Questions</span>
+          </a>
+          <a
+            href={getStudentOmrSheetPdfUrl(assessment.id, row.studentId)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-xl border border-brand-border bg-brand-soft/60 px-2.5 py-1.5 text-xs font-semibold text-brand-dark hover:bg-brand-soft"
+          >
+            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>OMR</span>
+          </a>
+        </div>
       ),
     },
   ];
@@ -858,6 +871,17 @@ export function AssessmentReviewPanel({
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
                     <span>Class PDF packet</span>
+                  </a>
+                )}
+                {isApprovedOrPrintable && worksheets.length > 0 && (
+                  <a
+                    href={getClassOmrSheetsPdfUrl(assessment.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-border bg-brand-soft/80 px-4 text-sm font-semibold text-brand-dark hover:bg-brand-soft shadow-card"
+                  >
+                    <QrCode className="h-4 w-4" aria-hidden="true" />
+                    <span>OMR answer sheets</span>
                   </a>
                 )}
               </div>
