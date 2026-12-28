@@ -6,12 +6,13 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError, ValidationAppError
 from app.models.student import Student
+from app.models.user import User
 from app.schemas.student import (
     BulkStudentImportRequest,
     StudentCreate,
     StudentUpdate,
 )
-from app.services.classroom_service import get_classroom_or_raise
+from app.services.classroom_service import assert_classroom_access, get_classroom_or_raise
 
 
 def _ensure_unique_roll(
@@ -37,12 +38,13 @@ def list_students(
     db: Session,
     class_id: str,
     *,
+    current_user: User | None = None,
     search: str | None = None,
     limit: int = 200,
     offset: int = 0,
 ) -> tuple[list[Student], int]:
-    """List students belonging to a valid class."""
-    get_classroom_or_raise(db, class_id)
+    """List students belonging to an owned class."""
+    get_classroom_or_raise(db, class_id, current_user=current_user)
 
     filters = [Student.class_id == class_id]
     if search and search.strip():
@@ -68,17 +70,24 @@ def list_students(
     return items, total
 
 
-def get_student_or_raise(db: Session, student_id: str) -> Student:
-    """Fetch a student by ID or raise a friendly NotFoundError."""
+def get_student_or_raise(
+    db: Session, student_id: str, *, current_user: User | None = None
+) -> Student:
+    """Fetch a student by ID after enforcing owning classroom access."""
     student = db.get(Student, student_id)
     if not student:
         raise NotFoundError("We could not find that student record.")
+    if current_user is not None:
+        classroom = get_classroom_or_raise(db, student.class_id, current_user=current_user)
+        assert_classroom_access(classroom, current_user)
     return student
 
 
-def create_student(db: Session, class_id: str, payload: StudentCreate) -> Student:
-    """Add a student to an existing class with unique roll-number protection."""
-    get_classroom_or_raise(db, class_id)
+def create_student(
+    db: Session, class_id: str, payload: StudentCreate, *, current_user: User | None = None
+) -> Student:
+    """Add a student to an owned class with unique roll-number protection."""
+    get_classroom_or_raise(db, class_id, current_user=current_user)
     _ensure_unique_roll(db, class_id, payload.roll_number)
 
     student = Student(
@@ -100,10 +109,10 @@ def create_student(db: Session, class_id: str, payload: StudentCreate) -> Studen
 
 
 def update_student(
-    db: Session, student_id: str, payload: StudentUpdate
+    db: Session, student_id: str, payload: StudentUpdate, *, current_user: User | None = None
 ) -> Student:
-    """Update an existing student while preserving class roll uniqueness."""
-    student = get_student_or_raise(db, student_id)
+    """Update an owned student while preserving class roll uniqueness."""
+    student = get_student_or_raise(db, student_id, current_user=current_user)
     updates = payload.model_dump(exclude_unset=True)
 
     if "roll_number" in updates and updates["roll_number"] is not None:
@@ -128,18 +137,20 @@ def update_student(
     return student
 
 
-def delete_student(db: Session, student_id: str) -> None:
-    """Delete a student record."""
-    student = get_student_or_raise(db, student_id)
+def delete_student(
+    db: Session, student_id: str, *, current_user: User | None = None
+) -> None:
+    """Delete an owned student record."""
+    student = get_student_or_raise(db, student_id, current_user=current_user)
     db.delete(student)
     db.commit()
 
 
 def bulk_import_students(
-    db: Session, class_id: str, payload: BulkStudentImportRequest
+    db: Session, class_id: str, payload: BulkStudentImportRequest, *, current_user: User | None = None
 ) -> list[Student]:
-    """Validate and insert a batch of students atomically in one transaction."""
-    get_classroom_or_raise(db, class_id)
+    """Validate and insert a batch of students atomically into an owned class."""
+    get_classroom_or_raise(db, class_id, current_user=current_user)
 
     existing_rolls = {
         roll.strip().lower()

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.exceptions import NotFoundError, ValidationAppError
 from app.models.assessment import Assessment
+from app.models.user import User
 from app.models.assessment_question import AssessmentQuestion
 from app.models.curriculum import (
     Board,
@@ -173,8 +174,8 @@ def _to_orm_question(assessment_id: str, order: int, item: GeneratedItem) -> Ass
     )
 
 
-def list_questions(db: Session, assessment_id: str) -> list[AssessmentQuestion]:
-    get_assessment_or_raise(db, assessment_id)
+def list_questions(db: Session, assessment_id: str, *, current_user: User | None = None) -> list[AssessmentQuestion]:
+    get_assessment_or_raise(db, assessment_id, current_user=current_user)
     return list(
         db.scalars(
             select(AssessmentQuestion)
@@ -184,8 +185,8 @@ def list_questions(db: Session, assessment_id: str) -> list[AssessmentQuestion]:
     )
 
 
-def list_generation_history(db: Session, assessment_id: str) -> list[GenerationRunResponse]:
-    get_assessment_or_raise(db, assessment_id)
+def list_generation_history(db: Session, assessment_id: str, *, current_user: User | None = None) -> list[GenerationRunResponse]:
+    get_assessment_or_raise(db, assessment_id, current_user=current_user)
     runs = list(
         db.scalars(
             select(GenerationRun)
@@ -216,10 +217,12 @@ def generate_questions_for_assessment(
     assessment_id: str,
     settings: Settings,
     payload: GenerateQuestionsRequest,
+    *,
+    current_user: User | None = None,
 ) -> GenerateQuestionsResponse:
     cid = f"gen-{uuid4().hex[:10]}"
     t0 = time.monotonic()
-    assessment = get_assessment_or_raise(db, assessment_id)
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     alignment = verify_assessment_curriculum_or_raise(db, assessment)
     previous_status = assessment.status
 
@@ -399,8 +402,10 @@ def regenerate_single_question(
     assessment_id: str,
     question_id: str,
     settings: Settings,
+    *,
+    current_user: User | None = None,
 ) -> tuple[AssessmentQuestion, ValidationReport]:
-    assessment = get_assessment_or_raise(db, assessment_id)
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     target = get_question_or_raise(db, assessment_id, question_id)
     existing = list_questions(db, assessment_id)
     avoid_texts = [q.question_text for q in existing]
@@ -464,8 +469,10 @@ def update_question(
     assessment_id: str,
     question_id: str,
     payload: QuestionUpdateRequest,
+    *,
+    current_user: User | None = None,
 ) -> tuple[AssessmentQuestion, ValidationReport]:
-    assessment = get_assessment_or_raise(db, assessment_id)
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     question = get_question_or_raise(db, assessment_id, question_id)
     updates = payload.model_dump(exclude_unset=True)
 
@@ -511,8 +518,10 @@ def delete_question(
     db: Session,
     assessment_id: str,
     question_id: str,
+    *,
+    current_user: User | None = None,
 ) -> ValidationReport:
-    assessment = get_assessment_or_raise(db, assessment_id)
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     target = get_question_or_raise(db, assessment_id, question_id)
     db.delete(target)
     db.flush()
@@ -535,8 +544,8 @@ def delete_question(
     return report
 
 
-def validate_assessment(db: Session, assessment_id: str) -> ValidationReport:
-    assessment = get_assessment_or_raise(db, assessment_id)
+def validate_assessment(db: Session, assessment_id: str, *, current_user: User | None = None) -> ValidationReport:
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     questions = list_questions(db, assessment_id)
     report = validate_assessment_questions(assessment, questions)
     if questions and assessment.status not in {"approved", "ready_to_print"}:
@@ -545,8 +554,8 @@ def validate_assessment(db: Session, assessment_id: str) -> ValidationReport:
     return report
 
 
-def approve_assessment(db: Session, assessment_id: str) -> Assessment:
-    assessment = get_assessment_or_raise(db, assessment_id)
+def approve_assessment(db: Session, assessment_id: str, *, current_user: User | None = None) -> Assessment:
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     questions = list_questions(db, assessment_id)
     report = validate_assessment_questions(assessment, questions)
     if not report.is_valid:

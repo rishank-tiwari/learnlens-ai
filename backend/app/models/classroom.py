@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from sqlalchemy import DateTime, Index, String
+from sqlalchemy import DateTime, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -30,6 +30,14 @@ class Classroom(Base):
     __tablename__ = "classes"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_new_class_id)
+    # Nullable for backward-compatible migration of pre-auth records; unassigned rows
+    # remain invisible to regular TEACHER accounts until an ADMIN assigns ownership.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     grade: Mapped[str] = mapped_column(String(64), nullable=False)
     subject: Mapped[str] = mapped_column(String(120), nullable=False)
     section: Mapped[str] = mapped_column(String(64), nullable=False)

@@ -13,6 +13,7 @@ from app.db.base import Base
 from app.db.session import _enable_sqlite_foreign_keys, get_db
 from app.main import create_app
 import app.models  # noqa: F401
+from app.services.auth_service import create_user_session, register_teacher
 
 
 @pytest.fixture()
@@ -31,6 +32,7 @@ def test_settings(temp_db_path: Path) -> Settings:
         debug=False,
         database_url=f"sqlite:///{temp_db_path.as_posix()}",
         cors_origins="http://localhost:5173",
+        cookie_secure_override=False,
     )
 
 
@@ -50,17 +52,18 @@ def test_engine(test_settings: Settings):
 
 
 @pytest.fixture()
-def client(test_settings: Settings, test_engine) -> Generator[TestClient, None, None]:
-    """Yield a FastAPI TestClient wired to the isolated temporary database."""
-    TestingSessionLocal = sessionmaker(
+def db_session_factory(test_engine):
+    return sessionmaker(
         bind=test_engine,
         autocommit=False,
         autoflush=False,
         expire_on_commit=False,
     )
 
+
+def _build_app(test_settings: Settings, db_session_factory):
     def override_get_db() -> Generator[Session, None, None]:
-        db = TestingSessionLocal()
+        db = db_session_factory()
         try:
             yield db
         except Exception:
@@ -72,8 +75,34 @@ def client(test_settings: Settings, test_engine) -> Generator[TestClient, None, 
     app = create_app(settings=test_settings)
     app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_db] = override_get_db
+    return app
 
+
+@pytest.fixture()
+def anon_client(test_settings: Settings, db_session_factory) -> Generator[TestClient, None, None]:
+    """Unauthenticated TestClient with no cookies or CSRF headers."""
+    app = _build_app(test_settings, db_session_factory)
     with TestClient(app) as test_client:
         yield test_client
+    app.dependency_overrides.clear()
 
+
+@pytest.fixture()
+def client(test_settings: Settings, db_session_factory) -> Generator[TestClient, None, None]:
+    """Authenticated TEACHER TestClient using real HttpOnly session cookie and CSRF header."""
+    with db_session_factory() as db:
+        teacher = register_teacher(
+            db,
+            full_name="Test Teacher",
+            email="teacher@learnlens.test",
+            password="Password123!",
+        )
+        session_row, raw_token = create_user_session(db, teacher, test_settings)
+
+    app = _build_app(test_settings, db_session_factory)
+    with TestClient(app) as test_client:
+        test_client.cookies.set(test_settings.session_cookie_name, raw_token)
+        test_client.cookies.set(test_settings.csrf_cookie_name, session_row.csrf_token)
+        test_client.headers.update({"X-CSRF-Token": session_row.csrf_token})
+        yield test_client
     app.dependency_overrides.clear()

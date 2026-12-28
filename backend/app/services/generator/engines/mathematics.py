@@ -116,8 +116,9 @@ class MathematicsEngine(QuestionGenerator):
             op = rng.choice(["+", "-"]) if scale >= 2 else "+"
             f1, f2 = Fraction(n1, d1), Fraction(n2, d2)
             if op == "-":
-                while f1 == f2:
-                    n1 = rng.randint(1, d1 - 1)
+                if f1 == f2:
+                    d1 = max(3, d1)
+                    n1 = 1 if f2 != Fraction(1, d1) else d1 - 1
                     f1 = Fraction(n1, d1)
                 if f1 < f2:
                     f1, f2 = f2, f1

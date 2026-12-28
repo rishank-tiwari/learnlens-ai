@@ -7,6 +7,7 @@ from app.core.exceptions import NotFoundError
 from app.models.assessment import Assessment
 from app.models.assessment_question import AssessmentQuestion
 from app.models.classroom import Classroom
+from app.models.user import ROLE_ADMIN, User
 from app.models.worksheet_issuance import WorksheetIssuance
 from app.schemas.assessment import (
     AssessmentCreate,
@@ -14,7 +15,7 @@ from app.schemas.assessment import (
     AssessmentUpdate,
     SkillAllocationSchema,
 )
-from app.services.classroom_service import get_classroom_or_raise
+from app.services.classroom_service import assert_classroom_access, get_classroom_or_raise
 from app.services.curriculum_verification_service import validate_assessment_curriculum_alignment
 
 
@@ -97,6 +98,7 @@ def _load_counts(db: Session, assessment_ids: list[str]) -> tuple[dict[str, int]
 def list_assessments(
     db: Session,
     *,
+    current_user: User | None = None,
     class_id: str | None = None,
     status: str | None = None,
     search: str | None = None,
@@ -104,6 +106,8 @@ def list_assessments(
     offset: int = 0,
 ) -> tuple[list[AssessmentResponse], int]:
     filters = []
+    if current_user is not None and current_user.role != ROLE_ADMIN:
+        filters.append(Classroom.owner_user_id == current_user.id)
     if class_id and class_id.strip():
         filters.append(Assessment.class_id == class_id.strip())
     if status and status.strip():
@@ -151,7 +155,9 @@ def list_assessments(
     ], total
 
 
-def get_assessment_or_raise(db: Session, assessment_id: str) -> Assessment:
+def get_assessment_or_raise(
+    db: Session, assessment_id: str, *, current_user: User | None = None
+) -> Assessment:
     assessment = db.scalar(
         select(Assessment)
         .options(joinedload(Assessment.classroom))
@@ -159,11 +165,12 @@ def get_assessment_or_raise(db: Session, assessment_id: str) -> Assessment:
     )
     if not assessment:
         raise NotFoundError("We could not find that assessment. It may have been deleted.")
+    assert_classroom_access(assessment.classroom, current_user)
     return assessment
 
 
-def get_assessment_response(db: Session, assessment_id: str) -> AssessmentResponse:
-    assessment = get_assessment_or_raise(db, assessment_id)
+def get_assessment_response(db: Session, assessment_id: str, *, current_user: User | None = None) -> AssessmentResponse:
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     q_counts, w_counts = _load_counts(db, [assessment.id])
     return _to_response(
         assessment,
@@ -173,8 +180,8 @@ def get_assessment_response(db: Session, assessment_id: str) -> AssessmentRespon
     )
 
 
-def create_assessment(db: Session, payload: AssessmentCreate) -> AssessmentResponse:
-    classroom = get_classroom_or_raise(db, payload.class_id)
+def create_assessment(db: Session, payload: AssessmentCreate, *, current_user: User | None = None) -> AssessmentResponse:
+    classroom = get_classroom_or_raise(db, payload.class_id, current_user=current_user)
     validate_assessment_curriculum_alignment(
         db,
         board_id=payload.board_id,
@@ -220,9 +227,9 @@ def create_assessment(db: Session, payload: AssessmentCreate) -> AssessmentRespo
 
 
 def update_assessment(
-    db: Session, assessment_id: str, payload: AssessmentUpdate
+    db: Session, assessment_id: str, payload: AssessmentUpdate, *, current_user: User | None = None
 ) -> AssessmentResponse:
-    assessment = get_assessment_or_raise(db, assessment_id)
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     updates = payload.model_dump(exclude_unset=True)
 
     if "title" in updates and updates["title"] is not None:
@@ -271,7 +278,7 @@ def update_assessment(
     )
 
 
-def delete_assessment(db: Session, assessment_id: str) -> None:
-    assessment = get_assessment_or_raise(db, assessment_id)
+def delete_assessment(db: Session, assessment_id: str, *, current_user: User | None = None) -> None:
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     db.delete(assessment)
     db.commit()

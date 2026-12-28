@@ -23,6 +23,7 @@ from app.models.curriculum import (
 )
 from app.models.generation import GenerationRun, QuestionHistory, QuestionSource
 from app.models.student import Student
+from app.models.user import LoginAttempt, User, UserSession
 from app.models.worksheet_issuance import WorksheetIssuance
 
 __all__ = [
@@ -45,7 +46,10 @@ __all__ = [
     "QuestionTemplate",
     "Skill",
     "Stream",
+    "LoginAttempt",
     "Student",
+    "User",
+    "UserSession",
     "Subject",
     "Topic",
     "VerifiedContent",

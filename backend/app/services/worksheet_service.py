@@ -34,9 +34,11 @@ from app.models.assessment_question import AssessmentQuestion
 from app.models.classroom import Classroom
 from app.models.curriculum import Board, Chapter, Topic
 from app.models.student import Student
+from app.models.user import User
 from app.models.worksheet_issuance import WorksheetIssuance
 from app.schemas.question import WorksheetIssuanceResponse
 from app.services.assessment_service import get_assessment_or_raise
+from app.services.classroom_service import assert_classroom_access
 from app.services.question_service import list_questions
 
 _REGISTERED_FONT_REGULAR: str | None = None
@@ -139,7 +141,7 @@ class _NumberedCanvas(pdf_canvas.Canvas):
         super().save()
 
 
-def verify_qr_token(db: Session, qr_token: str) -> dict[str, object]:
+def verify_qr_token(db: Session, qr_token: str, *, current_user: User | None = None) -> dict[str, object]:
     """Validate an opaque QR token and return associated sheet metadata."""
     cleaned = (qr_token or "").strip()
     if not cleaned:
@@ -154,6 +156,7 @@ def verify_qr_token(db: Session, qr_token: str) -> dict[str, object]:
     if not row:
         raise NotFoundError("This QR sheet reference was not found in LearnLens AI.")
     iss, stu, asm, cls = row
+    assert_classroom_access(cls, current_user)
     q_count = int(
         db.scalar(
             select(func.count(AssessmentQuestion.id)).where(
@@ -184,8 +187,8 @@ def verify_qr_token(db: Session, qr_token: str) -> dict[str, object]:
     }
 
 
-def list_issuances(db: Session, assessment_id: str) -> list[WorksheetIssuanceResponse]:
-    get_assessment_or_raise(db, assessment_id)
+def list_issuances(db: Session, assessment_id: str, *, current_user: User | None = None) -> list[WorksheetIssuanceResponse]:
+    get_assessment_or_raise(db, assessment_id, current_user=current_user)
     rows = db.execute(
         select(WorksheetIssuance, Student)
         .join(Student, WorksheetIssuance.student_id == Student.id)
@@ -208,9 +211,9 @@ def list_issuances(db: Session, assessment_id: str) -> list[WorksheetIssuanceRes
 
 
 def issue_worksheets_for_class(
-    db: Session, assessment_id: str
+    db: Session, assessment_id: str, *, current_user: User | None = None
 ) -> tuple[Assessment, int, list[WorksheetIssuanceResponse]]:
-    assessment = get_assessment_or_raise(db, assessment_id)
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     if assessment.status not in {"approved", "ready_to_print", "scanning", "completed"}:
         raise ValidationAppError(
             "Please approve this assessment before issuing printable student worksheets."
@@ -411,8 +414,9 @@ def render_worksheets_pdf(
     assessment_id: str,
     *,
     student_id: str | None = None,
+    current_user: User | None = None,
 ) -> tuple[bytes, str]:
-    assessment = get_assessment_or_raise(db, assessment_id)
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     if assessment.status not in {"approved", "ready_to_print", "scanning", "completed"}:
         raise ValidationAppError(
             "Please approve this assessment before downloading printable student worksheets."
@@ -474,8 +478,8 @@ def render_worksheets_pdf(
     return buffer.getvalue(), filename
 
 
-def render_answer_key_pdf(db: Session, assessment_id: str) -> tuple[bytes, str]:
-    assessment = get_assessment_or_raise(db, assessment_id)
+def render_answer_key_pdf(db: Session, assessment_id: str, *, current_user: User | None = None) -> tuple[bytes, str]:
+    assessment = get_assessment_or_raise(db, assessment_id, current_user=current_user)
     questions = list_questions(db, assessment_id)
     if not questions:
         raise ValidationAppError(

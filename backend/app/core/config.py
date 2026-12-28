@@ -54,6 +54,15 @@ class Settings(BaseSettings):
     # Optional in local development; REQUIRED in staging/production to protect /api/v1/admin/*
     admin_api_key: str | None = Field(default=None)
 
+    # Authentication & session settings (opaque HttpOnly cookies + CSRF token).
+    session_cookie_name: str = Field(default="ll_session")
+    csrf_cookie_name: str = Field(default="ll_csrf")
+    session_ttl_hours: int = Field(default=24, ge=1, le=720)
+    login_rate_window_minutes: int = Field(default=15, ge=1, le=120)
+    login_max_attempts_per_email: int = Field(default=8, ge=3, le=50)
+    login_max_attempts_per_ip: int = Field(default=25, ge=5, le=200)
+    cookie_secure_override: bool | None = Field(default=None)
+
     @property
     def normalized_database_url(self) -> str:
         """Return DATABASE_URL normalized for the installed SQLAlchemy drivers."""

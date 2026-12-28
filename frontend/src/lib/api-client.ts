@@ -6,11 +6,34 @@ export const API_V1_BASE = RAW_BASE_URL
   ? `${RAW_BASE_URL.replace(/\/+$/, "")}/api/v1`
   : "/api/v1";
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+let inMemoryCsrfToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  inMemoryCsrfToken = token;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${escaped}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 export interface ApiRequestOptions extends RequestInit {
   timeoutMs?: number;
+  skipAuthRedirect?: boolean;
 }
 
 function friendlyStatusFallback(status: number): string {
+  if (status === 401) return "Please sign in to continue.";
+  if (status === 403) return "You do not have permission to perform this action.";
   if (status === 404) return "We couldn't find that item. It may have been removed.";
   if (status === 409) {
     return "This information matches an existing record. Please check for duplicates.";
@@ -19,7 +42,7 @@ function friendlyStatusFallback(status: number): string {
     return "Please review the highlighted information and try again.";
   }
   if (status === 429) {
-    return "Too many requests were sent in a short time. Please wait a moment and try again.";
+    return "Too many attempts were made. Please wait a few minutes and try again.";
   }
   if (status === 504) {
     return "The request took too long to finish. Please try again.";
@@ -34,9 +57,15 @@ export async function apiRequest<T>(
   path: string,
   options?: ApiRequestOptions
 ): Promise<T> {
-  const { timeoutMs, signal: externalSignal, ...fetchOptions } = options ?? {};
+  const {
+    timeoutMs,
+    signal: externalSignal,
+    skipAuthRedirect,
+    ...fetchOptions
+  } = options ?? {};
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = `${API_V1_BASE}${normalizedPath}`;
+  const method = (fetchOptions.method ?? "GET").toUpperCase();
 
   const headers = new Headers(fetchOptions.headers);
   if (!headers.has("Accept")) {
@@ -44,6 +73,12 @@ export async function apiRequest<T>(
   }
   if (fetchOptions.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
+  }
+  if (!SAFE_METHODS.has(method) && !headers.has("X-CSRF-Token")) {
+    const csrf = readCookie("ll_csrf") ?? inMemoryCsrfToken;
+    if (csrf) {
+      headers.set("X-CSRF-Token", csrf);
+    }
   }
 
   const controller = new AbortController();
@@ -69,7 +104,9 @@ export async function apiRequest<T>(
   try {
     response = await fetch(url, {
       ...fetchOptions,
+      method,
       headers,
+      credentials: "include",
       signal: controller.signal,
     });
   } catch {
@@ -90,6 +127,9 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
+    if (response.status === 401 && !skipAuthRedirect && unauthorizedHandler) {
+      unauthorizedHandler();
+    }
     let detail = friendlyStatusFallback(response.status);
     try {
       const errorBody = (await response.json()) as { detail?: string };

@@ -230,6 +230,7 @@ def test_persistence_across_app_restart(temp_db_path: Path, test_engine) -> None
     settings = Settings(
         database_url=f"sqlite:///{temp_db_path.as_posix()}",
         environment="test",
+        cookie_secure_override=False,
     )
 
     def build_client_for_file() -> tuple[TestClient, object]:
@@ -251,6 +252,9 @@ def test_persistence_across_app_restart(temp_db_path: Path, test_engine) -> None
 
     c1, e1 = build_client_for_file()
     with c1:
+        reg = c1.post("/api/v1/auth/register", json={"full_name": "Persist Teacher", "email": "persist@school.edu", "password": "Password123!"})
+        assert reg.status_code == 201
+        c1.headers["X-CSRF-Token"] = reg.json()["csrf_token"]
         cls = _make_class(c1)
         cid = cls["id"]
     e1.dispose()
@@ -258,6 +262,9 @@ def test_persistence_across_app_restart(temp_db_path: Path, test_engine) -> None
     # Simulate fresh process start against the exact same SQLite file
     c2, e2 = build_client_for_file()
     with c2:
+        login = c2.post("/api/v1/auth/login", json={"email": "persist@school.edu", "password": "Password123!"})
+        assert login.status_code == 200
+        c2.headers["X-CSRF-Token"] = login.json()["csrf_token"]
         fetched = c2.get(f"/api/v1/classes/{cid}")
         assert fetched.status_code == 200
         assert fetched.json()["name"] == "Grade 5 Mathematics — Section A"

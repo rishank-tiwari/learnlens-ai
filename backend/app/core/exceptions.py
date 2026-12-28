@@ -17,11 +17,36 @@ class NotFoundError(AppError):
         super().__init__(message=message, status_code=404)
 
 
+class UnauthorizedError(AppError):
+    """Raised when authentication is missing, invalid, or expired."""
+
+    def __init__(self, message: str = "Please sign in to continue.") -> None:
+        super().__init__(message=message, status_code=401)
+
+
+class ForbiddenError(AppError):
+    """Raised when an authenticated user lacks permission for a resource or action."""
+
+    def __init__(
+        self, message: str = "You do not have permission to access this resource."
+    ) -> None:
+        super().__init__(message=message, status_code=403)
+
+
 class ConflictError(AppError):
     """Raised when a write violates uniqueness or state rules."""
 
     def __init__(self, message: str) -> None:
         super().__init__(message=message, status_code=409)
+
+
+class TooManyRequestsError(AppError):
+    """Raised when rate/brute-force limits are exceeded."""
+
+    def __init__(
+        self, message: str = "Too many attempts. Please wait a few minutes and try again."
+    ) -> None:
+        super().__init__(message=message, status_code=429)
 
 
 class ValidationAppError(AppError):

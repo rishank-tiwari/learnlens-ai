@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.models.assessment import Assessment
 from app.models.classroom import Classroom
 from app.models.student import Student
+from app.models.user import ROLE_ADMIN, User
 from app.schemas.workspace import WorkspaceImportRequest, WorkspaceImportResponse
 
 
@@ -34,7 +35,7 @@ def _normalize_id(raw_id: str | None, prefix: str) -> str:
 
 
 def import_workspace(
-    db: Session, payload: WorkspaceImportRequest
+    db: Session, payload: WorkspaceImportRequest, *, current_user: User | None = None
 ) -> WorkspaceImportResponse:
     """Import classes, students, and assessments idempotently in a single transaction."""
     summary = WorkspaceImportResponse()
@@ -53,15 +54,18 @@ def import_workspace(
                 continue
 
             existing: Classroom | None = db.get(Classroom, raw_id) if raw_id else None
+            if existing and current_user is not None and current_user.role != ROLE_ADMIN and existing.owner_user_id != current_user.id:
+                existing = None
             if not existing:
-                existing = db.scalar(
-                    select(Classroom).where(
-                        func.lower(Classroom.grade) == legacy_cls.grade.strip().lower(),
-                        func.lower(Classroom.subject) == legacy_cls.subject.strip().lower(),
-                        func.lower(Classroom.section) == legacy_cls.section.strip().lower(),
-                        func.lower(Classroom.academic_year) == academic_year.lower(),
-                    )
+                q = select(Classroom).where(
+                    func.lower(Classroom.grade) == legacy_cls.grade.strip().lower(),
+                    func.lower(Classroom.subject) == legacy_cls.subject.strip().lower(),
+                    func.lower(Classroom.section) == legacy_cls.section.strip().lower(),
+                    func.lower(Classroom.academic_year) == academic_year.lower(),
                 )
+                if current_user is not None and current_user.role != ROLE_ADMIN:
+                    q = q.where(Classroom.owner_user_id == current_user.id)
+                existing = db.scalar(q)
 
             if existing:
                 if raw_id:
@@ -75,6 +79,7 @@ def import_workspace(
 
             classroom = Classroom(
                 id=new_id,
+                owner_user_id=current_user.id if current_user is not None else None,
                 grade=legacy_cls.grade.strip(),
                 subject=legacy_cls.subject.strip(),
                 section=legacy_cls.section.strip(),
@@ -97,7 +102,8 @@ def import_workspace(
             roll = (legacy_stu.roll_number or legacy_stu.rollNumber or "").strip()
             name = (legacy_stu.name or legacy_stu.fullName or "").strip()
 
-            if not target_class_id or not db.get(Classroom, target_class_id):
+            tgt_cls = db.get(Classroom, target_class_id) if target_class_id else None
+            if not tgt_cls or (current_user is not None and current_user.role != ROLE_ADMIN and tgt_cls.owner_user_id != current_user.id):
                 summary.warnings.append(
                     f'Skipped student with roll "{roll or "?"}" because their class could not be found.'
                 )
@@ -146,7 +152,8 @@ def import_workspace(
             title = legacy_asm.title.strip()
             subject = legacy_asm.subject.strip()
 
-            if not target_class_id or not db.get(Classroom, target_class_id):
+            tgt_cls = db.get(Classroom, target_class_id) if target_class_id else None
+            if not tgt_cls or (current_user is not None and current_user.role != ROLE_ADMIN and tgt_cls.owner_user_id != current_user.id):
                 summary.warnings.append(
                     f'Skipped assessment "{title}" because its class could not be found.'
                 )

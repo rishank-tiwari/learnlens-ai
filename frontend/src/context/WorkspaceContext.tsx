@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
 import { WORKSPACE_KEYS } from "@/context/workspace-keys";
 import { runSafeWorkspaceMigration } from "@/lib/workspace-migration";
 import {
@@ -146,12 +147,21 @@ const WorkspaceContext: Context<WorkspaceContextValue | null> =
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const { isAuthenticated, user } = useAuth();
   const migrationStartedRef = useRef(false);
   const [migrationReady, setMigrationReady] = useState(false);
 
-  // Run safe, idempotent localStorage -> backend migration once on startup
+  // Reset workspace migration flag when signing out or switching accounts
   useEffect(() => {
-    if (migrationStartedRef.current) return;
+    if (!isAuthenticated) {
+      migrationStartedRef.current = false;
+      setMigrationReady(false);
+    }
+  }, [isAuthenticated, user?.id]);
+
+  // Run safe, idempotent localStorage -> backend migration once signed in
+  useEffect(() => {
+    if (!isAuthenticated || migrationStartedRef.current) return;
     migrationStartedRef.current = true;
 
     void (async () => {
@@ -179,12 +189,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       }
       setMigrationReady(true);
     })();
-  }, [showToast]);
+  }, [isAuthenticated, showToast]);
 
   const classesQuery = useQuery({
     queryKey: WORKSPACE_KEYS.classes,
     queryFn: fetchClasses,
-    enabled: migrationReady,
+    enabled: isAuthenticated && migrationReady,
   });
 
   const classes = classesQuery.data ?? [];
@@ -193,13 +203,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const studentsQuery = useQuery({
     queryKey: [...WORKSPACE_KEYS.students, classIdsSignature],
     queryFn: () => fetchAllStudents(classes),
-    enabled: migrationReady && !classesQuery.isLoading && !classesQuery.isError,
+    enabled: isAuthenticated && migrationReady && !classesQuery.isLoading && !classesQuery.isError,
   });
 
   const assessmentsQuery = useQuery({
     queryKey: WORKSPACE_KEYS.assessments,
     queryFn: () => fetchAssessments(),
-    enabled: migrationReady,
+    enabled: isAuthenticated && migrationReady,
   });
 
   const students = studentsQuery.data ?? [];

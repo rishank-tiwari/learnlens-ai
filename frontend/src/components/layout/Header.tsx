@@ -1,8 +1,9 @@
-import { Menu, Plus } from "lucide-react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { LogOut, Menu, Plus, User } from "lucide-react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { PRIMARY_NAV_ITEMS } from "@/components/layout/navigation";
 import { buttonClasses } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/cn";
 
 export interface HeaderProps {
@@ -52,6 +53,8 @@ function PillNavBar() {
 
 export function Header({ onOpenMobileMenu }: HeaderProps) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
   return (
     <header className="sticky top-0 z-30 border-b border-sage-border bg-sage/95 backdrop-blur-md">
@@ -82,7 +85,18 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             <PillNavBar />
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
+            {user && (
+              <Link to="/profile" title={user.email} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-sage-border bg-white/80 px-3 text-xs font-medium text-ink transition-colors hover:bg-white">
+                <User className="h-3.5 w-3.5 text-sage-ink" aria-hidden="true" />
+                <span className="hidden sm:inline max-w-[110px] truncate">{user.fullName.split(" ")[0]}</span>
+              </Link>
+            )}
+            {user && (
+              <button type="button" aria-label="Sign out" title="Sign out" onClick={() => { void logout().then(() => navigate("/login", { replace: true })); }} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sage-border bg-white/80 text-sage-ink transition-colors hover:bg-white hover:text-ink cursor-pointer">
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
             {pathname !== "/assessments" ? (
               <Link
                 to="/assessments"
